@@ -1,6 +1,6 @@
 # Desk Docket
 
-A to-do list styled as a thermal receipt printer. Tasks print onto a paper slip with a stepper-motor feed sound. Pull the slip left or right to tear it off, with a paper-rip sound, and pin it to a draggable pinboard. Finished slips go to a Completed Roll archive.
+A to-do list styled as a thermal receipt printer. Tasks print onto a paper receipt with a stepper-motor feed sound. Pull the receipt left or right to tear it off, with a paper-rip sound, and pin it to a draggable pinboard. Finished slips go to a Completed Roll archive.
 
 ## Screenshots
 
@@ -8,9 +8,9 @@ A to-do list styled as a thermal receipt printer. Tasks print onto a paper slip 
 
 ![To-do list](screenshots/tasks.png)
 
-**Print slip: pull left or right to tear it off**
+**Print receipt: pull left or right to tear it off**
 
-![Print slip](screenshots/receipt.png)
+![Print receipt](screenshots/receipt.png)
 
 **Pinboard**
 
@@ -20,18 +20,18 @@ A to-do list styled as a thermal receipt printer. Tasks print onto a paper slip 
 
 - Single HTML file: no build step, no dependencies to install
 - Drag-to-tear gesture that works with mouse and touch
-- Draggable pinboard; slips stay inside the board, and the board grows to fit long receipts
+- Draggable pinboard; receipts stay inside the board, and the board grows to fit long receipts
 - All data is stored locally in your browser (`localStorage`) and never leaves your machine
 
 ## Usage
 
 Open `index.html` in a browser.
 
-**Printing on real paper.** The PAPER button on the Print Slip screen prints the current slip on a Bluetooth (BLE) thermal printer using ESC/POS. It needs Chrome or Edge on a computer or Android (Web Bluetooth). The first press lists only devices that look like thermal printers (a known printer name, or a common printer service); if yours is missing, Shift-click PAPER to list every Bluetooth device. The printer you pick is remembered by name, so later visits list only that one. MXW printers (such as the MXW-W5) are driven with their own protocol, other Bluetooth printers with ESC/POS. If prints come out faint or too dark, change `intensity` in the `MXW` settings in `index.html` (93 is the printer's normal, 150 is the current setting). It is set up for 58 mm paper (384 dots, `THERMAL_DOTS` in `index.html`; use 576 for 80 mm). Where Web Bluetooth is not available, the button falls back to the browser's print dialog.
+**Printing on real paper.** The PAPER COPY button on the Print Receipt screen prints the current receipt on a Bluetooth (BLE) thermal printer using ESC/POS. It needs Chrome or Edge on a computer or Android (Web Bluetooth). The first press lists only devices that look like thermal printers (a known printer name, or a common printer service); if yours is missing, Shift-click PAPER to list every Bluetooth device. The printer you pick is remembered by name, so later visits list only that one. MXW printers (such as the MXW-W5) are driven with their own protocol, other Bluetooth printers with ESC/POS. If prints come out faint or too dark, change `intensity` in the `MXW` settings in `index.html` (93 is the printer's normal, 150 is the current setting). It is set up for 58 mm paper (384 dots, `THERMAL_DOTS` in `index.html`; use 576 for 80 mm). Where Web Bluetooth is not available, the button falls back to the browser's print dialog.
 
 ## Data and privacy
 
-Your tasks, tags, settings, pinboard slips and archive live in your browser's `localStorage`, tied to the address you open the file from. Opening it from a different location, browser or profile starts with empty data. Clearing site data erases it.
+Your tasks, tags, settings, pinboard receipts and archive live in your browser's `localStorage`, tied to the address you open the file from. Opening it from a different location, browser or profile starts with empty data. Clearing site data erases it.
 
 To back up or move your data, open the Settings tab and use **Export Backup** to download a JSON file, then **Import Backup** to restore it in any browser. Importing replaces your current data. Backup files are git-ignored so they don't get committed.
 

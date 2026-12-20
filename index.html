@@ -440,7 +440,7 @@
         <span id="badge-list" class="tab-badge bg-[#26231F] text-[#E9E4D3]">0</span>
       </button>
       <button id="tab-print" type="button" class="folder-tab" onclick="switchTab('print')">
-        02 PRINT SLIP
+        02 PRINT RECEIPT
         <span id="badge-pinned" class="tab-badge bg-[#9A3229] text-[#F5F0E6]">0</span>
       </button>
       <button id="tab-pinboard" type="button" class="folder-tab" onclick="switchTab('pinboard')">
@@ -515,7 +515,7 @@
     </section>
 
     <!-- =========================================================
-         02 · PRINT SLIP (Oxblood Archival Folder)
+         02 · PRINT RECEIPT (Oxblood Archival Folder)
          ========================================================= -->
     <section id="view-print" class="no-print oxblood-folder hidden">
       <div class="grid grid-cols-1 md:grid-cols-12">
@@ -523,10 +523,10 @@
         <div class="md:col-span-6 p-6 md:p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-[#F5F0E6]/25">
           <div>
             <div class="font-mono-arch text-[10px] tracking-[0.18em] uppercase opacity-75 mb-2">
-              EDITION · ARCHIVAL PRINTER
+              DESK DOCKET
             </div>
             <h2 class="text-[36px] font-semibold tracking-tight leading-none mb-6">
-              desk<br />docket
+              print<br />a receipt
             </h2>
 
             <!-- Metadata Grid -->
@@ -537,7 +537,7 @@
               </div>
               <div class="flex justify-between px-3 py-2 border-b border-[#F5F0E6]/45">
                 <span class="opacity-75">SCOPE</span>
-                <span id="meta-scope">TODAY'S SLIP</span>
+                <span id="meta-scope">TODAY'S RECEIPT</span>
               </div>
               <div class="flex justify-between px-3 py-2">
                 <span class="opacity-75">ITEMS TO PRINT</span>
@@ -589,9 +589,14 @@
               onclick="printReceipt()"
               class="w-full py-3 bg-[#E9E4D3] text-[#26231F] font-mono-arch text-[12px] font-semibold tracking-[0.16em] uppercase hover:bg-white transition-colors cursor-pointer"
             >
-              PRINT TODAY
+              PRINT
             </button>
-            <div class="grid grid-cols-3 gap-2 font-mono-arch text-[10px] tracking-[0.1em] uppercase">
+            <div class="flex items-center gap-2 pt-1 font-mono-arch text-[10px] tracking-[0.16em] uppercase opacity-75">
+              <span class="flex-1 h-px bg-[#F5F0E6]/35"></span>
+              <span>AFTER PRINTING</span>
+              <span class="flex-1 h-px bg-[#F5F0E6]/35"></span>
+            </div>
+            <div id="after-print-actions" class="grid grid-cols-3 gap-2 font-mono-arch text-[10px] tracking-[0.1em] uppercase transition-opacity">
               <button
                 type="button"
                 onclick="copyCurrentReceipt()"
@@ -602,17 +607,17 @@
               <button
                 type="button"
                 onclick="printOnPaper(event)"
-                title="Print this slip on a Bluetooth thermal printer (Shift-click to list every Bluetooth device)"
+                title="Print this receipt on a Bluetooth thermal printer (Shift-click to list every Bluetooth device)"
                 class="py-2 border border-[#F5F0E6]/50 hover:bg-[#F5F0E6]/10 cursor-pointer"
               >
-                PAPER
+                PAPER COPY
               </button>
               <button
                 type="button"
                 onclick="tearOffToPinboard()"
                 class="py-2 border border-[#F5F0E6]/50 hover:bg-[#F5F0E6]/10 cursor-pointer"
               >
-                TEAR OFF
+                TO PINBOARD
               </button>
               <button
                 type="button"
@@ -642,19 +647,19 @@
           <!-- Stepper-motor clip stage -->
           <div id="receipt-clip-stage" class="w-full max-w-[304px] overflow-free">
             <div id="receipt-placeholder" class="py-20 text-center font-mono-arch text-[11px] uppercase tracking-[0.16em] opacity-70 border border-dashed border-[#F5F0E6]/35 mt-2">
-              CLICK PRINT TO FEED SLIP
+              CLICK PRINT TO FEED RECEIPT
             </div>
             <div id="active-receipt" class="hidden"></div>
           </div>
 
-          <!-- Pull hint and progress bar, under the slip -->
+          <!-- Pull hint and progress bar, under the receipt -->
           <div id="tear-perforation-bar" class="w-full max-w-[304px] hidden pt-3 pb-1 relative z-10">
             <div id="tear-perforation-line" class="w-full"></div>
             <div class="w-full h-[2px] bg-[#F5F0E6]/10 mt-0.5">
               <div id="tear-progress-fill"></div>
             </div>
             <div id="tear-hint-text" class="text-center font-mono-arch text-[9px] tracking-[0.16em] uppercase text-[#F5F0E6]/70 mt-1.5">
-              ← PULL LEFT OR RIGHT TO TEAR →
+              ← PULL LEFT OR RIGHT TO PIN →
             </div>
           </div>
         </div>
@@ -666,7 +671,7 @@
          ========================================================= -->
     <section id="view-pinboard" class="no-print stationery-sheet hidden">
       <div class="flex flex-wrap items-center justify-between gap-2 px-6 py-3 border-b border-[#C4BEAB] font-mono-arch text-[11px] tracking-[0.14em] uppercase text-[#555046]">
-        <span>PINBOARD · DRAG SLIPS TO ARRANGE · CLICK TASK TO CHECK</span>
+        <span>PINBOARD · DRAG RECEIPTS TO ARRANGE · CLICK TASK TO CHECK</span>
         <button
           type="button"
           onclick="clearPinboard()"
@@ -678,8 +683,8 @@
 
       <div id="pinboard-surface" class="pinboard-surface">
         <div id="pinboard-empty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 font-mono-arch text-[12px] uppercase tracking-wider text-[#6C6659]">
-          <div class="mb-2">NO TORN-OFF SLIPS YET.</div>
-          <div class="text-[11px] opacity-80">Print a receipt on 02 · PRINT SLIP and pull left/right or click TEAR OFF.</div>
+          <div class="mb-2">NO TORN-OFF RECEIPTS YET.</div>
+          <div class="text-[11px] opacity-80">Print a receipt on 02 · PRINT RECEIPT and pull left/right or click TO PINBOARD.</div>
         </div>
       </div>
 
@@ -706,7 +711,7 @@
         <div id="archive-panel" class="hidden border-t border-[#C4BEAB] bg-[#E9E4D3] px-6 py-3">
           <div id="archive-list" class="divide-y divide-[#C4BEAB]"></div>
           <div id="archive-empty" class="py-4 text-center font-mono-arch text-[11px] uppercase tracking-wider text-[#6C6659]">
-            No archived slips yet. Click ARCHIVE on any pinboard receipt to file it away.
+            No archived receipts yet. Click ARCHIVE on any pinboard receipt to file it away.
           </div>
         </div>
       </div>
@@ -768,7 +773,7 @@
         <!-- Print slip preferences -->
         <div>
           <h3 class="font-mono-arch text-[11px] font-semibold tracking-[0.16em] uppercase text-[#26231F] mb-3 pb-1 border-b border-[#C4BEAB]">
-            PRINT SLIP
+            PRINT RECEIPT
           </h3>
           <div class="space-y-4 font-mono-arch text-[12px]">
             <label class="flex items-center justify-between cursor-pointer">
@@ -981,6 +986,11 @@
       if (Array.isArray(savedArchive)) archivedSlips = savedArchive;
     } catch (e) {}
 
+    document.addEventListener('DOMContentLoaded', () => syncAfterPrintButtons());
+
+    // Slips saved before the 'slip' to 'receipt' rename keep working: relabel the old today label
+    [pinboard, archivedSlips].forEach(arr => arr.forEach(x => { if (x && x.scopeLabel === "TODAY'S SLIP") x.scopeLabel = "TODAY'S RECEIPT"; }));
+
     // Ensure every task has a subtasks array
     tasks.forEach(t => { if (!Array.isArray(t.subtasks)) t.subtasks = []; });
 
@@ -1020,7 +1030,7 @@
       ta.select();
       try {
         document.execCommand('copy');
-        showToast('SLIP COPIED');
+        showToast('RECEIPT COPIED');
       } catch (e) {
         showToast('COPY FAILED');
       }
@@ -1345,7 +1355,7 @@
               <button
                 type="button"
                 onclick="toggleToday('${t.id}')"
-                title="${t.today ? 'Remove from Today slip' : 'Add to Today slip'}"
+                title="${t.today ? 'Remove from Today receipt' : 'Add to Today receipt'}"
                 class="px-1.5 py-0.5 border font-mono-arch text-[9px] uppercase tracking-wider cursor-pointer transition-colors ${t.today ? 'bg-[#26231F] text-[#E9E4D3] border-[#26231F]' : 'border-[#C4BEAB] text-[#8A8374] hover:border-[#26231F] hover:text-[#26231F]'}"
               >
                 TODAY
@@ -1670,7 +1680,7 @@
     }
 
     function scopeLabel(scope) {
-      if (scope === 'today') return "TODAY'S SLIP";
+      if (scope === 'today') return "TODAY'S RECEIPT";
       if (scope === 'pinned') return 'PINNED QUEUE';
       if (scope === 'active') return 'ACTIVE LIST';
       if (scope === 'tag') return `TAG: ${currentPrintTag || 'NONE'}`;
@@ -1690,9 +1700,7 @@
       if (metaScope) metaScope.textContent = scopeLabel(currentScope);
       if (metaCount) metaCount.textContent = String(items.length);
       if (printBtn) {
-        printBtn.textContent = currentScope === 'tag'
-          ? `PRINT ${currentPrintTag || 'TAG'}`
-          : `PRINT ${currentScope.toUpperCase()}`;
+        printBtn.textContent = 'PRINT';
       }
       if (soundStatus) {
         soundStatus.textContent = `AUDIO: ${settings.sound ? 'ON' : 'OFF'}`;
@@ -1707,7 +1715,7 @@
     }
 
     function isTodaySlip(slip) {
-      return Boolean(slip && (slip.isToday || slip.scope === 'today' || slip.scopeLabel === "TODAY'S SLIP"));
+      return Boolean(slip && (slip.isToday || slip.scope === 'today' || /^TODAY'S (SLIP|RECEIPT)$/.test(slip.scopeLabel || '')));
     }
 
     function buildReceiptHTML(slip, source = 'live', slipId = '', animateStamp = false) {
@@ -1843,6 +1851,7 @@
         footerNote: settings.footerNote || DEFAULT_SETTINGS.footerNote,
         clearedAt: allAlreadyDone ? formatStampDate(now) : null
       };
+      syncAfterPrintButtons();
 
       const html = buildReceiptHTML(currentReceiptData, 'live', currentReceiptData.id);
       const placeholder = document.getElementById('receipt-placeholder');
@@ -1858,7 +1867,7 @@
       if (placeholder) placeholder.classList.add('hidden');
       if (perfBar) perfBar.classList.add('hidden', 'ready-to-tear');
       if (progressFill) progressFill.style.width = '0%';
-      if (hintText) hintText.textContent = '← PULL LEFT OR RIGHT TO TEAR →';
+      if (hintText) hintText.textContent = '← PULL LEFT OR RIGHT TO PIN →';
       if (printTarget) printTarget.innerHTML = html;
 
       if (clipStage) clipStage.classList.remove('overflow-free');
@@ -1928,7 +1937,7 @@
       function resetHint() {
         if (progressFill) progressFill.style.width = '0%';
         if (perfBar) perfBar.classList.remove('ready-to-tear');
-        if (hintText) hintText.textContent = '← PULL LEFT OR RIGHT TO TEAR →';
+        if (hintText) hintText.textContent = '← PULL LEFT OR RIGHT TO PIN →';
       }
 
       function onMove(e) {
@@ -1945,10 +1954,10 @@
 
         if (absX >= TEAR_THRESHOLD) {
           if (perfBar) perfBar.classList.add('ready-to-tear');
-          if (hintText) hintText.textContent = 'RELEASE TO TEAR → PINBOARD';
+          if (hintText) hintText.textContent = 'RELEASE TO MOVE TO PINBOARD';
         } else {
           if (perfBar) perfBar.classList.remove('ready-to-tear');
-          if (hintText) hintText.textContent = '← PULL LEFT OR RIGHT TO TEAR →';
+          if (hintText) hintText.textContent = '← PULL LEFT OR RIGHT TO PIN →';
         }
       }
 
@@ -2010,6 +2019,7 @@
         z: ++highestZ
       });
       currentReceiptData = null;
+      syncAfterPrintButtons();
 
       const container = document.getElementById('active-receipt');
       const perfBar = document.getElementById('tear-perforation-bar');
@@ -2037,13 +2047,22 @@
       return `${header}${body}\n--------------------------------\nTOTAL ITEMS: ${slip.items.length}\n${slip.footerNote}`;
     }
 
+    // The buttons under PRINT only make sense once a receipt is in the slot: dim and disable them until then
+    function syncAfterPrintButtons() {
+      const box = document.getElementById('after-print-actions');
+      if (!box) return;
+      const on = Boolean(currentReceiptData);
+      box.classList.toggle('opacity-40', !on);
+      box.querySelectorAll('button').forEach(b => { b.disabled = !on; b.classList.toggle('cursor-pointer', on); b.classList.toggle('cursor-not-allowed', !on); });
+    }
+
     function copyCurrentReceipt() {
-      if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
+      if (!currentReceiptData) return showToast('PRINT A RECEIPT FIRST');
       copyTextToClipboard(formatSlipAsText(currentReceiptData));
     }
 
     function tearOffToPinboard() {
-      if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
+      if (!currentReceiptData) return showToast('PRINT A RECEIPT FIRST');
       if (feedTimer) {
         clearTimeout(feedTimer);
         feedTimer = null;
@@ -2091,7 +2110,7 @@
               <div class="flex items-center gap-1">
                 <button
                   type="button"
-                  title="Archive slip to Completed Roll"
+                  title="Archive receipt to Completed Roll"
                   class="px-1.5 h-7 text-[9px] tracking-wider underline underline-offset-2 cursor-pointer transition-colors ${slip.clearedAt ? 'text-[#9A3229] font-semibold hover:text-[#7B251E]' : 'text-[#1C1B18]/75 hover:text-[#1C1B18]'}"
                   onclick="archivePinned('${slip.id}')"
                 >
@@ -2194,7 +2213,7 @@
       saveAll();
       renderTasks();
       renderPinboard();
-      showToast('SLIP ARCHIVED');
+      showToast('RECEIPT ARCHIVED');
     }
 
     function toggleArchivePanel() {
@@ -2273,7 +2292,7 @@
       saveAll();
       renderTasks();
       renderPinboard();
-      showToast('SLIP RESTORED');
+      showToast('RECEIPT RESTORED');
     }
 
     function deleteArchived(id) {
@@ -2457,7 +2476,7 @@
     }
 
     async function saveSlipAsPng(slip) {
-      if (!slip) return showToast('PRINT A SLIP FIRST');
+      if (!slip) return showToast('PRINT A RECEIPT FIRST');
       try {
         if (document.fonts && document.fonts.ready) await document.fonts.ready;
         const canvas = drawSlipCanvas(slip);
@@ -2482,7 +2501,7 @@
     }
 
     function saveCurrentReceiptPng() {
-      if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
+      if (!currentReceiptData) return showToast('PRINT A RECEIPT FIRST');
       saveSlipAsPng(currentReceiptData);
     }
 
@@ -2496,7 +2515,7 @@
       '49535343-fe7d-4ae5-8fa9-9fafd205e455', '0000af30-0000-1000-8000-00805f9b34fb'
     ];
     // The chooser lists only devices that look like thermal printers: a known name start, or one of the usual printer services.
-    // Chrome cannot ask for "printers" in general, so a printer with an unusual name may be missing: Shift-click PAPER lists everything.
+    // Chrome cannot ask for "printers" in general, so a printer with an unusual name may be missing: Shift-click PAPER COPY lists everything.
     const THERMAL_NAME_PREFIXES = [
       'MXW', 'MTP', 'PT-', 'RPP', 'MHT', 'MPT', 'POS', 'XP-', 'ZJ', 'BT', 'GOOJPRT', 'Printer', 'PRINTER', 'printer', 'Thermal', 'THERMAL',
       'BlueTooth Printer', 'Bluetooth Printer', 'T02', 'M02', 'M110', 'M220', 'M221', 'GB0', 'GT0', 'MX0', 'YHK', 'SP-', 'HM-', 'TP-',
@@ -2670,7 +2689,7 @@
 
     async function printOnPaper(ev) {
       const showAll = !!(ev && ev.shiftKey);
-      if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
+      if (!currentReceiptData) return showToast('PRINT A RECEIPT FIRST');
       if (!navigator.bluetooth) {
         showToast('NO BLUETOOTH HERE - USING BROWSER PRINT');
         return window.print();
@@ -2688,7 +2707,7 @@
         }
         showToast('PRINTED');
       } catch (e) {
-        if (e && e.name === 'NotFoundError') showToast('NO PRINTER CHOSEN - SHIFT-CLICK PAPER TO LIST ALL DEVICES'); // closed the chooser, or none matched
+        if (e && e.name === 'NotFoundError') showToast('NO PRINTER CHOSEN - SHIFT-CLICK PAPER COPY TO LIST ALL DEVICES'); // closed the chooser, or none matched
         else { thermalChar = null; mxw = null; showToast(e && /refused/.test(e.message) ? 'PRINTER REFUSED - CHECK PAPER AND LID' : 'PRINT FAILED - CHECK THE PRINTER IS ON'); }
       } finally {
         setPrinterStatus('READY');
@@ -2994,7 +3013,7 @@
             || !Array.isArray(d.pinboard) || !Array.isArray(d.archive)) {
           return showToast('INVALID BACKUP FILE');
         }
-        if (!confirm('Import this backup? It will replace all current tasks, tags, settings, pinboard slips and the archive.')) return;
+        if (!confirm('Import this backup? It will replace all current tasks, tags, settings, pinboard receipts and the archive.')) return;
 
         tags = d.tags.length ? d.tags : [...DEFAULT_TAGS];
         tasks = d.tasks;
