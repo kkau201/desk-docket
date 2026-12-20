@@ -644,6 +644,13 @@
               >
                 TEAR OFF
               </button>
+              <button
+                type="button"
+                onclick="saveCurrentReceiptPng()"
+                class="col-span-3 py-2 border border-[#F5F0E6]/50 hover:bg-[#F5F0E6]/10 cursor-pointer"
+              >
+                SAVE AS PNG
+              </button>
             </div>
             <div class="flex items-center justify-between pt-2 font-mono-arch text-[10px] tracking-[0.14em] uppercase opacity-75">
               <span class="inline-flex items-center gap-1.5">
@@ -1123,7 +1130,9 @@
     }
 
     // Crisp variable-width SVG barcode generator
-    function generateBarcodeSVG(codeStr) {
+    const BARCODE_WIDTH = 228;
+
+    function barcodeBars(codeStr) {
       const seedStr = String(codeStr || '0000000000');
       let seed = 0;
       for (let i = 0; i < seedStr.length; i++) {
@@ -1136,7 +1145,7 @@
 
       const bars = [];
       let x = 2;
-      const totalWidth = 228;
+      const totalWidth = BARCODE_WIDTH;
       bars.push({ x, w: 2 }); x += 3;
       bars.push({ x, w: 1 }); x += 3;
       bars.push({ x, w: 3 }); x += 4;
@@ -1152,8 +1161,12 @@
       bars.push({ x: totalWidth - 9, w: 2 });
       bars.push({ x: totalWidth - 6, w: 1 });
       bars.push({ x: totalWidth - 3, w: 2 });
+      return bars;
+    }
 
-      const rects = bars.map(b => `<rect x="${b.x}" y="0" width="${b.w}" height="34" fill="#1C1B18" />`).join('');
+    function generateBarcodeSVG(codeStr) {
+      const totalWidth = BARCODE_WIDTH;
+      const rects = barcodeBars(codeStr).map(b => `<rect x="${b.x}" y="0" width="${b.w}" height="34" fill="#1C1B18" />`).join('');
       return `
         <svg viewBox="0 0 ${totalWidth} 34" class="w-full h-[34px] block" preserveAspectRatio="none" aria-hidden="true">
           ${rects}
@@ -2046,6 +2059,13 @@
                 </button>
                 <button
                   type="button"
+                  class="px-1.5 h-7 text-[9px] tracking-wider underline underline-offset-2 text-[#1C1B18]/80 hover:text-[#1C1B18] cursor-pointer transition-colors"
+                  onclick="savePinnedPng('${slip.id}')"
+                >
+                  PNG
+                </button>
+                <button
+                  type="button"
                   title="Remove receipt"
                   aria-label="Remove receipt"
                   class="w-7 h-7 flex items-center justify-center text-[#9A3229] hover:text-[#7B251E] hover:bg-[#9A3229]/10 cursor-pointer text-[18px] leading-none font-semibold transition-colors"
@@ -2221,6 +2241,185 @@
       saveAll();
       renderArchive();
       showToast('ARCHIVE CLEARED');
+    }
+
+    // ---- Save a slip as a PNG image (for phone wallpapers / photo widgets) ----
+    function drawSlipCanvas(slip) {
+      const W = 440, M = 18, PAD = 30, S = 3;
+      const INK = '#1C1B18', MUTED = '#6C6659', RED = '#9A3229';
+      const today = isTodaySlip(slip);
+      const paper = today ? '#F6EFE0' : '#FAF9F4';
+      const FONT = "'IBM Plex Mono', ui-monospace, Menlo, monospace";
+      const innerW = W - PAD * 2;
+
+      function pass(ctx, dry) {
+        let y = M + 26;
+        const set = (size, weight, color) => { ctx.font = `${weight || 400} ${size}px ${FONT}`; ctx.fillStyle = color || INK; };
+        const spaced = (v) => { if ('letterSpacing' in ctx) ctx.letterSpacing = v; };
+        const center = (txt, size, weight, color, ls) => {
+          set(size, weight, color); spaced(ls || '0px'); ctx.textAlign = 'center';
+          ctx.fillText(txt, W / 2, y); spaced('0px'); ctx.textAlign = 'left';
+        };
+        const dashed = (color) => {
+          if (dry) return;
+          ctx.save(); ctx.strokeStyle = color || '#B8B09A'; ctx.setLineDash([4, 3]); ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(PAD, y); ctx.lineTo(W - PAD, y); ctx.stroke(); ctx.restore();
+        };
+        const wrap = (txt, maxW) => {
+          const words = String(txt).split(/\s+/); const lines = []; let cur = '';
+          words.forEach(w => {
+            const t = cur ? cur + ' ' + w : w;
+            if (ctx.measureText(t).width <= maxW || !cur) cur = t; else { lines.push(cur); cur = w; }
+          });
+          if (cur) lines.push(cur);
+          return lines;
+        };
+
+        if (today) {
+          if (!dry) {
+            ctx.fillStyle = 'rgba(154,50,41,0.07)'; ctx.fillRect(PAD, y - 14, innerW, 38);
+            ctx.fillStyle = RED; ctx.fillRect(PAD, y - 14, innerW, 3); ctx.fillRect(PAD, y + 21, innerW, 3);
+          }
+          y += 12; center("\u2605 TODAY'S DOCKET \u2605", 12, 600, RED, '2px'); y += 38;
+        }
+        y += 8; center('DESK DOCKET', 24, 700, INK, '5px'); y += 24;
+        center(`RCPT #${slip.code} \u00B7 ${slip.dateStr}`, 11, 400, MUTED, '0.5px'); y += 26;
+
+        const label = slip.scopeLabel || scopeLabel(slip.scope);
+        set(12, 600, today ? RED : INK); spaced('2px');
+        const lw = ctx.measureText(label).width + 28;
+        if (!dry) { ctx.strokeStyle = today ? RED : INK; ctx.lineWidth = 1.5; ctx.strokeRect(W / 2 - lw / 2, y - 16, lw, 26); }
+        center(label, 12, 600, today ? RED : INK, '2px'); y += 32;
+        dashed(today ? '#D9A9A3' : '#B8B09A'); y += 24;
+
+        set(10, 400, MUTED); spaced('1.5px');
+        if (!dry) { ctx.fillText('STS  TASK', PAD, y); ctx.textAlign = 'right'; ctx.fillText('TAG', W - PAD, y); ctx.textAlign = 'left'; }
+        spaced('0px'); y += 10;
+        if (!dry) { ctx.fillStyle = '#C4BEAB'; ctx.fillRect(PAD, y, innerW, 1); }
+        y += 26;
+
+        if (!slip.items.length) { center('*** NO TASKS IN SCOPE ***', 11, 400, MUTED, '1px'); y += 26; }
+        slip.items.forEach(item => {
+          set(14, 600, INK);
+          const box = item.done ? '[X]' : '[ ]';
+          const tagW = (set(10, 400, MUTED), ctx.measureText(String(item.tag)).width) + 10;
+          set(14, 500, INK);
+          const textX = PAD + 38;
+          const lines = wrap(item.text, innerW - 38 - tagW - 8);
+          lines.forEach((ln, i) => {
+            if (!dry) {
+              if (i === 0) { set(14, 600, INK); ctx.fillText(box, PAD, y); }
+              set(14, 500, item.done ? '#9A968A' : INK); ctx.fillText(ln, textX, y);
+              if (item.done) { const w = ctx.measureText(ln).width; ctx.fillRect(textX, y - 4, w, 1.2); }
+              if (i === 0) { set(10, 400, MUTED); ctx.textAlign = 'right'; ctx.fillText(String(item.tag), W - PAD, y); ctx.textAlign = 'left'; }
+            }
+            y += 20;
+          });
+          (item.subtasks || []).forEach(sub => {
+            set(12, 400, sub.done ? '#9A968A' : '#3A372F');
+            wrap(sub.text, innerW - 62).forEach((ln, i) => {
+              if (!dry) {
+                if (i === 0) ctx.fillText(sub.done ? '[X]' : '[ ]', PAD + 22, y);
+                ctx.fillText(ln, PAD + 62, y);
+                if (sub.done) { const w = ctx.measureText(ln).width; ctx.fillRect(PAD + 62, y - 4, w, 1); }
+              }
+              y += 18;
+            });
+          });
+          y += 8;
+        });
+
+        y += 4; dashed(today ? '#D9A9A3' : '#B8B09A'); y += 26;
+        const pinned = slip.items.filter(i => i.pinned).length, done = slip.items.filter(i => i.done).length;
+        const stat = (k, v, bold) => {
+          set(bold ? 14 : 12, bold ? 700 : 400, INK);
+          if (!dry) { ctx.fillText(k, PAD, y); ctx.textAlign = 'right'; ctx.fillText(String(v), W - PAD, y); ctx.textAlign = 'left'; }
+          y += bold ? 26 : 22;
+        };
+        stat('SUBTOTAL PINNED', pinned); stat('COMPLETED', done);
+        if (!dry) { ctx.fillStyle = '#8F8A79'; ctx.fillRect(PAD, y - 14, innerW, 1.2); }
+        y += 4; stat('TOTAL ITEMS', slip.items.length, true);
+        y += 2; dashed(today ? '#D9A9A3' : '#B8B09A'); y += 24;
+
+        if (!dry) {
+          const k = innerW / BARCODE_WIDTH; ctx.fillStyle = INK;
+          barcodeBars(slip.barcodeNumber || `094${slip.code}8120`).forEach(b => ctx.fillRect(PAD + b.x * k, y, Math.max(1, b.w * k), 46));
+        }
+        y += 64;
+        center(String(slip.barcodeNumber || `094${slip.code}8120`).split('').join(' '), 11, 400, MUTED, '1px'); y += 26;
+        center(slip.footerNote || DEFAULT_SETTINGS.footerNote, 11, 400, MUTED, '1px'); y += 30;
+        return y;
+      }
+
+      const probe = document.createElement('canvas').getContext('2d');
+      const bodyH = pass(probe, true);
+      const H = Math.ceil(bodyH + M);
+      const cv = document.createElement('canvas');
+      cv.width = W * S; cv.height = H * S;
+      const ctx = cv.getContext('2d');
+      ctx.scale(S, S);
+
+      // paper with soft shadow and serrated top/bottom edges
+      const tooth = 9, depth = 6, top = M, bottom = H - M;
+      ctx.save();
+      ctx.shadowColor = 'rgba(38,35,31,0.28)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 4;
+      ctx.fillStyle = paper;
+      ctx.beginPath();
+      ctx.moveTo(M, top + depth);
+      for (let x = M; x < W - M; x += tooth) { ctx.lineTo(x + tooth / 2, top); ctx.lineTo(Math.min(x + tooth, W - M), top + depth); }
+      ctx.lineTo(W - M, bottom - depth);
+      for (let x = W - M; x > M; x -= tooth) { ctx.lineTo(x - tooth / 2, bottom); ctx.lineTo(Math.max(x - tooth, M), bottom - depth); }
+      ctx.closePath(); ctx.fill(); ctx.restore();
+
+      if (today) { ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(W - M - 34, top + depth); ctx.lineTo(W - M, top + depth); ctx.lineTo(W - M, top + depth + 34); ctx.closePath(); ctx.fill(); }
+
+      pass(ctx, false);
+
+      if (slip.clearedAt) {
+        ctx.save(); ctx.translate(W / 2, H * 0.42); ctx.rotate(-0.21);
+        ctx.strokeStyle = RED; ctx.fillStyle = RED; ctx.globalAlpha = 0.78; ctx.lineWidth = 3;
+        ctx.strokeRect(-112, -26, 224, 52);
+        ctx.font = `700 18px ${FONT}`; ctx.textAlign = 'center';
+        if ('letterSpacing' in ctx) ctx.letterSpacing = '3px';
+        ctx.fillText('\u2605 CLEARED \u2605', 0, -2);
+        ctx.font = `500 10px ${FONT}`; ctx.fillText(String(slip.clearedAt), 0, 16);
+        ctx.restore();
+      }
+      return cv;
+    }
+
+    async function saveSlipAsPng(slip) {
+      if (!slip) return showToast('PRINT A SLIP FIRST');
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        const canvas = drawSlipCanvas(slip);
+        const blob = await new Promise(res => canvas.toBlob(res, 'image/png'));
+        if (!blob) throw new Error('no blob');
+        const name = `desk-docket-${new Date().toISOString().slice(0, 10)}-${slip.code}.png`;
+        const file = new File([blob], name, { type: 'image/png' });
+        const touch = window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+        if (touch && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try { await navigator.share({ files: [file], title: 'Desk Docket' }); return; }
+          catch (e) { if (e && e.name === 'AbortError') return; }
+        }
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = name;
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        showToast('PNG SAVED');
+      } catch (e) {
+        showToast('COULD NOT CREATE PNG');
+      }
+    }
+
+    function saveCurrentReceiptPng() {
+      if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
+      saveSlipAsPng(currentReceiptData);
+    }
+
+    function savePinnedPng(id) {
+      saveSlipAsPng(pinboard.find(s => s.id === id));
     }
 
     function copyPinned(id) {
