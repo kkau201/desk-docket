@@ -192,7 +192,7 @@
     }
     #receipt-clip-stage { padding-top: 0 !important; }
 
-    /* TODAY slips: the same paper and rules as every other slip, a touch warmer, marked by a filled oxblood badge and a folded corner */
+    /* TODAY slips: the same paper and rules as every other slip, a touch warmer, marked by a filled oxblood badge */
     .thermal-receipt.is-today {
       background-color: var(--thermal-today-bg);
     }
@@ -201,20 +201,6 @@
       background-color: var(--oxblood);
       border-color: var(--oxblood) !important;
       color: var(--oxblood-ink);
-    }
-
-    /* Subtle oxblood corner accent on TODAY slips */
-    .today-corner-accent {
-      position: absolute;
-      top: 0;
-      right: 0;
-      width: 0;
-      height: 0;
-      border-style: solid;
-      border-width: 0 22px 22px 0;
-      border-color: transparent var(--oxblood) transparent transparent;
-      pointer-events: none;
-      z-index: 6;
     }
 
     /* Shadow wrapper for printed slip in slot */
@@ -1743,10 +1729,6 @@
         `
         : '';
 
-      const todayBannerHTML = todayMode
-        ? `<div class="today-corner-accent" aria-hidden="true"></div>`
-        : '';
-
       const rows = slip.items.length
         ? slip.items.map((item, idx) => {
             const subRows = Array.isArray(item.subtasks) && item.subtasks.length
@@ -1782,7 +1764,6 @@
         : `<div class="py-4 text-center text-[10.5px] opacity-60 tracking-wider">*** NO TASKS IN SCOPE ***</div>`;
 
       return `
-        ${todayBannerHTML}
         <!-- Header (NO location line) -->
         <div class="text-center pb-2.5 mb-2.5 border-b border-dashed border-[#1C1B18]/45">
           <div class="text-[15px] font-semibold tracking-[0.22em]">DESK DOCKET</div>
@@ -2452,7 +2433,6 @@
       for (let x = W - M; x > M; x -= tooth) { ctx.lineTo(x - tooth / 2, bottom); ctx.lineTo(Math.max(x - tooth, M), bottom - depth); }
       ctx.closePath(); ctx.fill(); ctx.restore();
 
-      if (today) { ctx.fillStyle = RED; ctx.beginPath(); ctx.moveTo(W - M - 34, top + depth); ctx.lineTo(W - M, top + depth); ctx.lineTo(W - M, top + depth + 34); ctx.closePath(); ctx.fill(); }
 
       pass(ctx, false);
 
