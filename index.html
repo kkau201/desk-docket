@@ -744,17 +744,12 @@
           </form>
         </div>
 
-        <!-- Printer Preferences -->
+        <!-- Appearance -->
         <div>
           <h3 class="font-mono-arch text-[11px] font-semibold tracking-[0.16em] uppercase text-[#26231F] mb-3 pb-1 border-b border-[#C4BEAB]">
-            RECEIPT &amp; PRINTER PREFERENCES
+            APPEARANCE
           </h3>
           <div class="space-y-4 font-mono-arch text-[12px]">
-            <label class="flex items-center justify-between cursor-pointer">
-              <span class="uppercase tracking-wider">Thermal printer sound effects</span>
-              <input id="setting-sound" type="checkbox" class="w-4 h-4 accent-[#26231F] cursor-pointer" />
-            </label>
-
             <div>
               <label for="setting-tab-position" class="block uppercase tracking-wider text-[11px] text-[#555046] mb-1">
                 Folder Tab Position
@@ -767,6 +762,23 @@
                 <option value="top">Top Edge</option>
               </select>
             </div>
+          </div>
+        </div>
+
+        <!-- Print slip preferences -->
+        <div>
+          <h3 class="font-mono-arch text-[11px] font-semibold tracking-[0.16em] uppercase text-[#26231F] mb-3 pb-1 border-b border-[#C4BEAB]">
+            PRINT SLIP
+          </h3>
+          <div class="space-y-4 font-mono-arch text-[12px]">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="uppercase tracking-wider">Thermal printer sound effects</span>
+              <span class="relative inline-block w-10 h-[22px] flex-shrink-0">
+                <input id="setting-sound" type="checkbox" role="switch" class="peer absolute inset-0 w-full h-full m-0 opacity-0 cursor-pointer z-10" />
+                <span class="absolute inset-0 border border-[#26231F] bg-transparent transition-colors peer-checked:bg-[#26231F] peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#26231F]"></span>
+                <span class="absolute top-[3px] left-[3px] w-4 h-4 bg-[#26231F] transition-all peer-checked:left-[21px] peer-checked:bg-[#E9E4D3]"></span>
+              </span>
+            </label>
 
             <div>
               <label for="setting-default-scope" class="block uppercase tracking-wider text-[11px] text-[#555046] mb-1">
