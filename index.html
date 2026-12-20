@@ -1273,9 +1273,7 @@
                   >
                     ${s.done ? '<span class="text-[9px] leading-none">✓</span>' : ''}
                   </button>
-                  <span class="font-mono-arch text-[11px] truncate ${s.done ? 'line-through text-[#8A8374]' : 'text-[#26231F]'}">
-                    ${escapeHtml(s.text)}
-                  </span>
+                  <span ondblclick="startEditText('${t.id}', '${s.id}')" title="Double-click to rename" class="font-mono-arch text-[11px] truncate cursor-text ${s.done ? 'line-through text-[#8A8374]' : 'text-[#26231F]'}">${escapeHtml(s.text)}</span>
                 </div>
                 <button
                   type="button"
@@ -1318,9 +1316,10 @@
               >
                 ${t.done ? '<span class="text-[10px] leading-none">✓</span>' : ''}
               </button>
-              <span class="font-mono-arch text-[12px] truncate ${t.done ? 'line-through text-[#8A8374]' : 'text-[#26231F]'}">
-                ${escapeHtml(t.text)}
-              </span>
+              <span ondblclick="startEditText('${t.id}')" title="Double-click to rename" class="font-mono-arch text-[12px] truncate cursor-text ${t.done ? 'line-through text-[#8A8374]' : 'text-[#26231F]'}">${escapeHtml(t.text)}</span>
+              <button type="button" onclick="startEditText('${t.id}')" aria-label="Rename task" title="Rename" class="flex-shrink-0 text-[#9B9585] hover:text-[#26231F] cursor-pointer">
+                <svg class="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/></svg>
+              </button>
             </div>
             <div class="flex items-center gap-1.5 flex-shrink-0">
               <button
@@ -1501,6 +1500,30 @@
       if (t) t.today = !t.today;
       saveAll();
       renderTasks();
+    }
+
+    // Rename a task (or one of its steps) in place: Enter or leaving the field saves, Escape cancels.
+    function startEditText(taskId, subId) {
+      const t = tasks.find(x => x.id === taskId);
+      const target = subId ? (t && (t.subtasks || []).find(x => x.id === subId)) : t;
+      if (!target) return;
+      const spans = [...document.querySelectorAll(`[ondblclick^="startEditText('${taskId}'"]`)];
+      const span = spans.find(sp => sp.getAttribute('ondblclick').includes(subId ? `'${subId}'` : `')`)) || null;
+      if (!span) return;
+      const input = document.createElement('input');
+      input.type = 'text'; input.value = target.text; input.maxLength = 140;
+      input.className = 'min-w-0 flex-1 h-7 px-2 bg-[#F6F3E8] border border-[#26231F] font-mono-arch text-[12px] text-[#26231F] focus:outline-none';
+      let done = false;
+      const finish = save => {
+        if (done) return; done = true;
+        const v = input.value.trim();
+        if (save && v && v !== target.text) { target.text = v; saveAll(); }
+        renderTasks();
+      };
+      input.addEventListener('keydown', e => { if (e.key === 'Enter') finish(true); else if (e.key === 'Escape') finish(false); });
+      input.addEventListener('blur', () => finish(true));
+      span.replaceWith(input);
+      input.focus(); input.select();
     }
 
     function toggleDone(id) {
