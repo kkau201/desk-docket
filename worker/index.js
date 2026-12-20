@@ -1,12 +1,11 @@
 // Desk Docket sync: a tiny Cloudflare Worker + KV store.
 //
 //   PUT /push            Desk Docket site -> store. Needs  Authorization: Bearer <WRITE_TOKEN>
-//   GET /r/<READ_ID>     iPhone widget <- store. Read-only, today's tasks only.
+//   GET /today           iPhone widget <- store. Public and read-only: today's task names and ticks only.
 //
 // Bindings / secrets (set in the Cloudflare dashboard, never in this file):
 //   DOCKET      KV namespace
 //   WRITE_TOKEN secret, 32+ random characters. Lets the site write.
-//   READ_ID     secret, 32+ random characters. Part of the read URL.
 
 const MAX_BODY = 64 * 1024;
 const MAX_TASKS = 200;
@@ -59,7 +58,7 @@ function clean(body) {
 
 export default {
   async fetch(request, env) {
-    if (!env.DOCKET || !env.WRITE_TOKEN || !env.READ_ID || env.WRITE_TOKEN.length < 32 || env.READ_ID.length < 32) {
+    if (!env.DOCKET || !env.WRITE_TOKEN || env.WRITE_TOKEN.length < 32) {
       return reply(500, { error: 'not configured' });
     }
     const url = new URL(request.url);
@@ -87,12 +86,12 @@ export default {
       return reply(200, { ok: true, changed: current !== next });
     }
 
-    if (request.method === 'GET' && url.pathname.startsWith('/r/')) {
-      if (!(await same(url.pathname.slice(3), env.READ_ID))) return reply(404, { error: 'not found' });
+    if (request.method === 'GET' && url.pathname === '/today') {
       const [tasksRaw, updatedAt] = await Promise.all([env.DOCKET.get('tasks'), env.DOCKET.get('updatedAt')]);
       const tasks = tasksRaw ? JSON.parse(tasksRaw) : [];
-      // The widget only ever needs today's list: nothing else leaves the store.
-      const today = tasks.filter(t => t.today).map(({ id, text, tag, done, subtasks }) => ({ id, text, tag, done, subtasks }));
+      // Public on purpose, so the widget needs no secret. It exposes as little as possible:
+      // today's task names, tags and ticks. No ids, subtasks, pinned flags or other tasks.
+      const today = tasks.filter(t => t.today).map(({ id, text, tag, done }) => ({ id, text, tag, done }));
       return reply(200, { updatedAt: updatedAt || null, today });
     }
 
