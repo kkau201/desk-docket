@@ -197,6 +197,16 @@
       background-color: var(--thermal-today-bg);
     }
 
+    /* Today's slip: a black ink date stamp instead of a label */
+    .today-ink-stamp {
+      display: inline-block; margin-top: 8px; padding: 3px 10px 4px;
+      border: 2px solid #C0281E; outline: 1px solid #C0281E; outline-offset: 2px;
+      color: #C0281E; line-height: 1.1; text-align: center;
+      transform: rotate(-3.5deg); mix-blend-mode: multiply; opacity: 0.88;
+    }
+    .today-ink-stamp b { display: block; font-size: 13px; letter-spacing: 0.3em; margin-right: -0.3em; }
+    .today-ink-stamp span { display: block; font-size: 9px; letter-spacing: 0.18em; margin-top: 2px; border-top: 1px solid #C0281E; padding-top: 2px; }
+
     .scope-badge-today {
       background-color: var(--oxblood);
       border-color: var(--oxblood) !important;
@@ -1723,9 +1733,9 @@
           <div class="text-[9px] tracking-[0.1em] opacity-65 mt-1">
             RCPT #${escapeHtml(slip.code)} · ${escapeHtml(slip.dateStr)}
           </div>
-          <div class="inline-block border px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] mt-2 ${todayMode ? 'scope-badge-today' : 'border-[#1C1B18]/45'}">
-            ${escapeHtml(slip.scopeLabel)}
-          </div>
+          ${todayMode
+            ? `<div class="today-ink-stamp" aria-label="Today"><b>TODAY</b><span>${escapeHtml(String(slip.dateStr).split(' ').slice(0, 2).join(' '))}</span></div>`
+            : `<div class="inline-block border px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] mt-2 border-[#1C1B18]/45">${escapeHtml(slip.scopeLabel)}</div>`}
         </div>
 
         <!-- Column Headers -->
@@ -2296,22 +2306,32 @@
           return lines;
         };
 
-        if (today) {
-          if (!dry) {
-            ctx.fillStyle = 'rgba(154,50,41,0.07)'; ctx.fillRect(PAD, y - 14, innerW, 38);
-            ctx.fillStyle = RED; ctx.fillRect(PAD, y - 14, innerW, 3); ctx.fillRect(PAD, y + 21, innerW, 3);
-          }
-          y += 12; center("\u2605 TODAY'S DOCKET \u2605", 12, 600, RED, '2px'); y += 38;
-        }
         y += 8; center('DESK DOCKET', 24, 700, INK, '5px'); y += 24;
         center(`RCPT #${slip.code} \u00B7 ${slip.dateStr}`, 11, 400, MUTED, '0.5px'); y += 26;
 
-        const label = slip.scopeLabel || scopeLabel(slip.scope);
-        set(12, 600, today ? RED : INK); spaced('2px');
-        const lw = ctx.measureText(label).width + 28;
-        if (!dry) { ctx.strokeStyle = today ? RED : INK; ctx.lineWidth = 1.5; ctx.strokeRect(W / 2 - lw / 2, y - 16, lw, 26); }
-        center(label, 12, 600, today ? RED : INK, '2px'); y += 32;
-        dashed(today ? '#D9A9A3' : '#B8B09A'); y += 24;
+        if (today) {
+          const dd = String(slip.dateStr).split(' ').slice(0, 2).join(' ');
+          y += 8;
+          if (!dry) {
+            const bw = 128, bh = 46;
+            ctx.save(); ctx.translate(W / 2, y + 12); ctx.rotate(-0.06); ctx.globalAlpha = 0.88;
+            ctx.strokeStyle = '#C0281E'; ctx.fillStyle = '#C0281E'; ctx.lineWidth = 2.4; ctx.strokeRect(-bw / 2, -bh / 2, bw, bh);
+            ctx.lineWidth = 1; ctx.strokeRect(-bw / 2 - 4, -bh / 2 - 4, bw + 8, bh + 8);
+            ctx.fillRect(-bw / 2 + 8, 2, bw - 16, 1);
+            ctx.textAlign = 'center'; ctx.font = `700 15px ${FONT}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '5px'; ctx.fillText('TODAY', 2, -6);
+            ctx.font = `600 10px ${FONT}`; if ('letterSpacing' in ctx) ctx.letterSpacing = '3px'; ctx.fillText(dd, 1, 16);
+            ctx.restore();
+          }
+          y += 50;
+          dashed('#B8B09A'); y += 24;
+        } else {
+          const label = slip.scopeLabel || scopeLabel(slip.scope);
+          set(12, 600, INK); spaced('2px');
+          const lw = ctx.measureText(label).width + 28;
+          if (!dry) { ctx.strokeStyle = INK; ctx.lineWidth = 1.5; ctx.strokeRect(W / 2 - lw / 2, y - 16, lw, 26); }
+          center(label, 12, 600, INK, '2px'); y += 32;
+          dashed('#B8B09A'); y += 24;
+        }
 
         set(10, 400, MUTED); spaced('1.5px');
         if (!dry) { ctx.fillText('STS  TASK', PAD, y); ctx.textAlign = 'right'; ctx.fillText('TAG', W - PAD, y); ctx.textAlign = 'left'; }
