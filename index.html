@@ -189,6 +189,11 @@
     }
 
     /* Dot leader interactive row */
+    .rbox { display: inline-block; flex-shrink: 0; width: 11px; height: 11px; border: 1.5px solid currentColor; position: relative; top: 1px; }
+    .rbox.on { background: currentColor; }
+    .rbox.on::after { content: ''; position: absolute; left: 2px; top: -1px; width: 3px; height: 6px; border: solid #F5EEDD; border-width: 0 1.5px 1.5px 0; transform: rotate(45deg); }
+    .rbox.sm { width: 9px; height: 9px; }
+    .rbox.sm.on::after { left: 1.5px; top: -1px; width: 2px; height: 5px; }
     .receipt-row {
       display: flex;
       align-items: baseline;
@@ -1703,7 +1708,7 @@
                     onclick="event.stopPropagation(); toggleReceiptSubtask('${source}', '${slipId}', ${idx}, ${sIdx})"
                     title="Click to check off step"
                   >
-                    <span class="flex-shrink-0">${s.done ? '[X]' : '[ ]'}</span>
+                    <span class="rbox sm ${s.done ? 'on' : ''}" role="img" aria-label="${s.done ? 'done' : 'not done'}"></span>
                     <span class="truncate ${s.done ? 'line-through opacity-55' : ''}">${escapeHtml(s.text)}</span>
                   </div>
                 `).join('')
@@ -1715,7 +1720,7 @@
               onclick="toggleReceiptItem('${source}', '${slipId}', ${idx})"
               title="Click to check off task"
             >
-              <span class="flex-shrink-0 font-semibold">${item.done ? '[X]' : '[ ]'}</span>
+              <span class="rbox ${item.done ? 'on' : ''}" role="img" aria-label="${item.done ? 'done' : 'not done'}"></span>
               <span class="truncate max-w-[138px] ${item.done ? 'line-through opacity-55' : ''}">
                 ${escapeHtml(item.text)}
               </span>
@@ -2269,7 +2274,18 @@
       const FONT = "'IBM Plex Mono', ui-monospace, Menlo, monospace";
       const innerW = W - PAD * 2;
 
+      function drawBox(x, y, n, done, color, bg) {
+        ctx_.save(); ctx_.strokeStyle = color; ctx_.fillStyle = color; ctx_.lineWidth = 1.6; ctx_.setLineDash([]);
+        if (done) {
+          ctx_.fillRect(x, y, n, n);
+          ctx_.strokeStyle = bg; ctx_.lineWidth = 1.8; ctx_.beginPath();
+          ctx_.moveTo(x + n * 0.22, y + n * 0.52); ctx_.lineTo(x + n * 0.43, y + n * 0.74); ctx_.lineTo(x + n * 0.8, y + n * 0.26); ctx_.stroke();
+        } else ctx_.strokeRect(x + 0.8, y + 0.8, n - 1.6, n - 1.6);
+        ctx_.restore();
+      }
+      let ctx_ = null;
       function pass(ctx, dry) {
+        ctx_ = ctx;
         let y = M + 26;
         const set = (size, weight, color) => { ctx.font = `${weight || 400} ${size}px ${FONT}`; ctx.fillStyle = color || INK; };
         const spaced = (v) => { if ('letterSpacing' in ctx) ctx.letterSpacing = v; };
@@ -2318,14 +2334,13 @@
         if (!slip.items.length) { center('*** NO TASKS IN SCOPE ***', 11, 400, MUTED, '1px'); y += 26; }
         slip.items.forEach(item => {
           set(14, 600, INK);
-          const box = item.done ? '[X]' : '[ ]';
           const tagW = (set(10, 400, MUTED), ctx.measureText(String(item.tag)).width) + 10;
           set(14, 500, INK);
           const textX = PAD + 38;
           const lines = wrap(item.text, innerW - 38 - tagW - 8);
           lines.forEach((ln, i) => {
             if (!dry) {
-              if (i === 0) { set(14, 600, INK); ctx.fillText(box, PAD, y); }
+              if (i === 0) drawBox(PAD, y - 10, 12, item.done, INK, paper);
               set(14, 500, item.done ? '#9A968A' : INK); ctx.fillText(ln, textX, y);
               if (item.done) { const w = ctx.measureText(ln).width; ctx.fillRect(textX, y - 4, w, 1.2); }
               if (i === 0) { set(10, 400, MUTED); ctx.textAlign = 'right'; ctx.fillText(String(item.tag), W - PAD, y); ctx.textAlign = 'left'; }
@@ -2336,7 +2351,7 @@
             set(12, 400, sub.done ? '#9A968A' : '#3A372F');
             wrap(sub.text, innerW - 62).forEach((ln, i) => {
               if (!dry) {
-                if (i === 0) ctx.fillText(sub.done ? '[X]' : '[ ]', PAD + 22, y);
+                if (i === 0) drawBox(PAD + 22, y - 9, 10, sub.done, sub.done ? '#9A968A' : '#3A372F', paper);
                 ctx.fillText(ln, PAD + 62, y);
                 if (sub.done) { const w = ctx.measureText(ln).width; ctx.fillRect(PAD + 62, y - 4, w, 1); }
               }
