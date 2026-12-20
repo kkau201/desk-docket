@@ -18,16 +18,44 @@ A to-do list styled as a thermal receipt printer. Tasks print onto a paper recei
 
 ## Features
 
-- Single HTML file: no build step, no dependencies to install
+- Plain HTML, CSS and JavaScript: no build step, no dependencies to install
 - Drag-to-tear gesture that works with mouse and touch
 - Draggable pinboard; receipts stay inside the board, and the board grows to fit long receipts
 - All data is stored locally in your browser (`localStorage`) and never leaves your machine
 
 ## Usage
 
-Open `index.html` in a browser.
+Open `index.html` in a browser. Keep the `css/` and `js/` folders next to it. (Tailwind and the fonts load from a CDN, so the first load needs an internet connection.)
 
-**Printing on real paper.** The PAPER COPY button on the Print Receipt screen prints the current receipt on a Bluetooth (BLE) thermal printer using ESC/POS. It needs Chrome or Edge on a computer or Android (Web Bluetooth). The first press lists only devices that look like thermal printers (a known printer name, or a common printer service); if yours is missing, Shift-click PAPER to list every Bluetooth device. The printer you pick is remembered by name, so later visits list only that one. MXW printers (such as the MXW-W5) are driven with their own protocol, other Bluetooth printers with ESC/POS. If prints come out faint or too dark, change `intensity` in the `MXW` settings in `index.html` (93 is the printer's normal, 150 is the current setting). It is set up for 58 mm paper (384 dots, `THERMAL_DOTS` in `index.html`; use 576 for 80 mm). Where Web Bluetooth is not available, the button falls back to the browser's print dialog.
+**Printing on real paper.** The PAPER COPY button on the Print Receipt screen prints the current receipt on a Bluetooth (BLE) thermal printer using ESC/POS. It needs Chrome or Edge on a computer or Android (Web Bluetooth). The first press lists only devices that look like thermal printers (a known printer name, or a common printer service); if yours is missing, Shift-click PAPER to list every Bluetooth device. The printer you pick is remembered by name, so later visits list only that one. MXW printers (such as the MXW-W5) are driven with their own protocol, other Bluetooth printers with ESC/POS. If prints come out faint or too dark, change `intensity` in the `MXW` settings in `js/printer.js` (93 is the printer's normal, 150 is the current setting). It is set up for 58 mm paper (384 dots, `THERMAL_DOTS` in `js/printer.js`; use 576 for 80 mm). Where Web Bluetooth is not available, the button falls back to the browser's print dialog.
+
+## Project structure
+
+```
+index.html        page markup only
+css/style.css     all custom styles
+js/               plain scripts loaded in order by index.html (they share one global scope)
+  images.js         embedded stamp and sticker artwork
+  state.js          storage keys, defaults, app state, saveAll()
+  utils.js          toast, clipboard, escaping helpers
+  audio.js          printer sound effects
+  barcode.js        SVG barcode
+  tasks.js          to-do list page and task actions
+  tabs.js           folder tabs and layout
+  receipt.js        building, printing and tearing off receipts, stamps
+  png.js            save a receipt as a PNG
+  printer.js        Bluetooth thermal printing
+  pinboard.js       pinned receipts
+  extras.js         pinboard stickers and notes
+  archive.js        archived roll
+  settings.js       settings page
+  sync.js           phone widget sync
+  backup.js         export and import
+  main.js           event wiring and start-up
+worker/           Cloudflare Worker for the optional phone widget
+```
+
+The scripts are classic `<script>` tags rather than ES modules on purpose: modules cannot load from `file://`, and this keeps the app working by double-clicking `index.html`. The artwork stays embedded in `js/images.js` as data URLs so saving a receipt as a PNG still works from `file://`.
 
 ## Data and privacy
 
