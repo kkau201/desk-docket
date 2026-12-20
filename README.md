@@ -27,6 +27,8 @@ A to-do list styled as a thermal receipt printer. Tasks print onto a paper slip 
 
 Open `index.html` in a browser.
 
+**Printing on real paper.** The PAPER button on the Print Slip screen prints the current slip on a Bluetooth (BLE) thermal printer using ESC/POS. It needs Chrome or Edge on a computer or Android (Web Bluetooth). The first press asks you to choose the printer; later presses reuse it. It is set up for 58 mm paper (384 dots, `THERMAL_DOTS` in `index.html`; use 576 for 80 mm). Where Web Bluetooth is not available, the button falls back to the browser's print dialog.
+
 ## Data and privacy
 
 Your tasks, tags, settings, pinboard slips and archive live in your browser's `localStorage`, tied to the address you open the file from. Opening it from a different location, browser or profile starts with empty data. Clearing site data erases it.

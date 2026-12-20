@@ -605,7 +605,8 @@
               </button>
               <button
                 type="button"
-                onclick="window.print()"
+                onclick="printOnPaper()"
+                title="Print this slip on a Bluetooth thermal printer"
                 class="py-2 border border-[#F5F0E6]/50 hover:bg-[#F5F0E6]/10 cursor-pointer"
               >
                 PAPER
@@ -2432,6 +2433,107 @@
     function saveCurrentReceiptPng() {
       if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
       saveSlipAsPng(currentReceiptData);
+    }
+
+    // ---- Print on paper: Bluetooth (BLE) thermal printer, ESC/POS raster ----
+    // Needs Web Bluetooth (Chrome or Edge on a computer or Android). 58 mm paper = 384 dots across; use 576 for 80 mm.
+    const THERMAL_DOTS = 384;
+    const THERMAL_THRESHOLD = 225; // luminance below this prints black; high enough that the pale dashed rules survive (paper is ~238+)
+    const THERMAL_SERVICES = [
+      '000018f0-0000-1000-8000-00805f9b34fb', '0000ff00-0000-1000-8000-00805f9b34fb', '0000ffe0-0000-1000-8000-00805f9b34fb',
+      '0000fee7-0000-1000-8000-00805f9b34fb', '0000ae30-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
+      '49535343-fe7d-4ae5-8fa9-9fafd205e455'
+    ];
+    let thermalDevice = null;
+    let thermalChar = null;
+
+    function setPrinterStatus(text) {
+      const el = document.getElementById('printer-status-text');
+      if (el) el.textContent = text;
+    }
+
+    // Draw the slip, shrink it to the paper width and turn it into ESC/POS: reset, raster bands (GS v 0), feed.
+    function slipToEscPos(slip) {
+      const src = drawSlipCanvas(slip);
+      const w = THERMAL_DOTS, h = Math.max(1, Math.round(src.height * w / src.width));
+      const cv = document.createElement('canvas');
+      cv.width = w; cv.height = h;
+      const ctx = cv.getContext('2d', { willReadFrequently: true });
+      ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
+      ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(src, 0, 0, w, h);
+      const px = ctx.getImageData(0, 0, w, h).data;
+      const rowBytes = w / 8, BAND = 128, out = [0x1B, 0x40];
+      for (let y0 = 0; y0 < h; y0 += BAND) {
+        const rows = Math.min(BAND, h - y0);
+        out.push(0x1D, 0x76, 0x30, 0x00, rowBytes & 255, rowBytes >> 8, rows & 255, rows >> 8);
+        for (let y = y0; y < y0 + rows; y++) {
+          for (let bx = 0; bx < rowBytes; bx++) {
+            let b = 0;
+            for (let bit = 0; bit < 8; bit++) {
+              const i = (y * w + bx * 8 + bit) * 4;
+              const lum = 0.299 * px[i] + 0.587 * px[i + 1] + 0.114 * px[i + 2];
+              if (lum < THERMAL_THRESHOLD) b |= 0x80 >> bit;
+            }
+            out.push(b);
+          }
+        }
+      }
+      out.push(0x1B, 0x64, 0x04); // feed 4 lines so the slip clears the tear bar
+      return { bytes: new Uint8Array(out), width: w, height: h };
+    }
+
+    async function thermalConnect(forcePick) {
+      if (!forcePick && thermalDevice && thermalChar && thermalDevice.gatt.connected) return thermalChar;
+      if (forcePick || !thermalDevice) {
+        thermalDevice = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: THERMAL_SERVICES });
+        thermalDevice.addEventListener('gattserverdisconnected', () => { thermalChar = null; });
+      }
+      const server = thermalDevice.gatt.connected ? thermalDevice.gatt : await thermalDevice.gatt.connect();
+      let found = null;
+      for (const svc of await server.getPrimaryServices()) {
+        for (const ch of await svc.getCharacteristics()) {
+          if (ch.properties.write || ch.properties.writeWithoutResponse) { found = ch; break; }
+        }
+        if (found) break;
+      }
+      if (!found) throw new Error('no writable characteristic');
+      thermalChar = found;
+      return found;
+    }
+
+    async function thermalSend(ch, bytes) {
+      const CHUNK = 100; // under the usual BLE limit; acknowledged writes also keep the printer from being overrun
+      for (let i = 0; i < bytes.length; i += CHUNK) {
+        const part = bytes.slice(i, i + CHUNK);
+        if (ch.properties.write && ch.writeValueWithResponse) await ch.writeValueWithResponse(part);
+        else if (ch.properties.writeWithoutResponse && ch.writeValueWithoutResponse) { await ch.writeValueWithoutResponse(part); await new Promise(r => setTimeout(r, 15)); }
+        else await ch.writeValue(part);
+      }
+    }
+
+    async function printOnPaper() {
+      if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
+      if (!navigator.bluetooth) {
+        showToast('NO BLUETOOTH HERE - USING BROWSER PRINT');
+        return window.print();
+      }
+      try {
+        if (document.fonts && document.fonts.ready) await document.fonts.ready;
+        const { bytes } = slipToEscPos(currentReceiptData);
+        setPrinterStatus('CONNECTING');
+        let ch;
+        try { ch = await thermalConnect(false); }
+        catch (e) { if (e && e.name === 'NotFoundError') throw e; ch = await thermalConnect(true); } // stale connection: choose the printer again
+        setPrinterStatus('PRINTING');
+        await thermalSend(ch, bytes);
+        showToast('PRINTED');
+      } catch (e) {
+        if (e && e.name === 'NotFoundError') showToast('NO PRINTER CHOSEN'); // the person closed the chooser
+        else { thermalChar = null; showToast('PRINT FAILED - CHECK THE PRINTER IS ON'); }
+      } finally {
+        setPrinterStatus('READY');
+      }
     }
 
     function savePinnedPng(id) {
