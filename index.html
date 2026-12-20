@@ -158,41 +158,16 @@
       );
     }
 
-    /* Stand-out archival buff/cream stock for TODAY slips */
+    /* TODAY slips: the same paper and rules as every other slip, a touch warmer, marked by a filled oxblood badge and a folded corner */
     .thermal-receipt.is-today {
       background-color: var(--thermal-today-bg);
-      background-image:
-        linear-gradient(105deg, rgba(255, 250, 236, 0.55) 0%, rgba(246, 239, 224, 0) 35%, rgba(154, 50, 41, 0.035) 100%),
-        linear-gradient(to bottom, rgba(154, 50, 41, 0.04) 0%, rgba(0, 0, 0, 0) 20px);
     }
 
-    /* Bold double-ruled oxblood top banner for TODAY slips */
-    .today-banner {
-      border-top: 2px solid var(--oxblood);
-      border-bottom: 2px solid var(--oxblood);
-      color: var(--oxblood);
-      padding: 4px 6px;
-      margin-bottom: 10px;
-      text-align: center;
-      font-size: 9.5px;
-      font-weight: 700;
-      letter-spacing: 0.18em;
-      text-transform: uppercase;
-      position: relative;
-      background-color: rgba(154, 50, 41, 0.06);
-    }
-
-    .today-banner::before,
-    .today-banner::after {
-      content: "";
-      display: block;
-      height: 1px;
+    .scope-badge-today {
       background-color: var(--oxblood);
-      opacity: 0.45;
+      border-color: var(--oxblood) !important;
+      color: var(--oxblood-ink);
     }
-
-    .today-banner::before { margin-bottom: 3px; }
-    .today-banner::after { margin-top: 3px; }
 
     /* Subtle oxblood corner accent on TODAY slips */
     .today-corner-accent {
@@ -346,8 +321,6 @@
 
     .pinned-ticket.is-today-ticket {
       background-color: var(--thermal-today-bg);
-      border: 1px solid rgba(154, 50, 41, 0.35);
-      box-shadow: 0 12px 26px rgba(154, 50, 41, 0.16), 0 2px 6px rgba(38, 35, 31, 0.16);
     }
 
     .pinned-ticket:active {
@@ -1716,7 +1689,7 @@
         : '';
 
       const todayBannerHTML = todayMode
-        ? `<div class="today-corner-accent" aria-hidden="true"></div><div class="today-banner">★ TODAY'S DOCKET ★</div>`
+        ? `<div class="today-corner-accent" aria-hidden="true"></div>`
         : '';
 
       const rows = slip.items.length
@@ -1756,12 +1729,12 @@
       return `
         ${todayBannerHTML}
         <!-- Header (NO location line) -->
-        <div class="text-center pb-2.5 mb-2.5 border-b border-dashed ${todayMode ? 'border-[#9A3229]/45' : 'border-[#1C1B18]/45'}">
+        <div class="text-center pb-2.5 mb-2.5 border-b border-dashed border-[#1C1B18]/45">
           <div class="text-[15px] font-semibold tracking-[0.22em]">DESK DOCKET</div>
           <div class="text-[9px] tracking-[0.1em] opacity-65 mt-1">
             RCPT #${escapeHtml(slip.code)} · ${escapeHtml(slip.dateStr)}
           </div>
-          <div class="inline-block border px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] mt-2 ${todayMode ? 'border-[#9A3229] text-[#9A3229]' : 'border-[#1C1B18]/45'}">
+          <div class="inline-block border px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] mt-2 ${todayMode ? 'scope-badge-today' : 'border-[#1C1B18]/45'}">
             ${escapeHtml(slip.scopeLabel)}
           </div>
         </div>
@@ -1773,12 +1746,12 @@
         </div>
 
         <!-- Interactive Checkable Itemized Rows -->
-        <div class="pb-2.5 mb-2.5 border-b border-dashed ${todayMode ? 'border-[#9A3229]/45' : 'border-[#1C1B18]/45'}">
+        <div class="pb-2.5 mb-2.5 border-b border-dashed border-[#1C1B18]/45">
           ${rows}
         </div>
 
         <!-- Summary Block -->
-        <div class="space-y-0.5 text-[10px] pb-2.5 mb-3 border-b border-dashed ${todayMode ? 'border-[#9A3229]/45' : 'border-[#1C1B18]/45'}">
+        <div class="space-y-0.5 text-[10px] pb-2.5 mb-3 border-b border-dashed border-[#1C1B18]/45">
           <div class="flex justify-between">
             <span class="opacity-75">SUBTOTAL PINNED</span>
             <span>${pinnedTotal}</span>
