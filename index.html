@@ -455,7 +455,7 @@
     <section id="view-list" class="no-print stationery-sheet">
       <div class="flex items-center justify-between px-6 py-3 border-b border-[#C4BEAB] font-mono-arch text-[11px] tracking-[0.14em] uppercase text-[#555046]">
         <span>DESK DOCKET</span>
-        <span id="header-year">2026</span>
+        <span id="header-year">DD/MM/YYYY</span>
       </div>
 
       <div class="px-6 py-5 border-b border-[#C4BEAB] flex flex-col items-center">
@@ -1209,7 +1209,7 @@
       const yearEl = document.getElementById('header-year');
       const dateEl = document.getElementById('meta-date');
       if (monthEl) monthEl.textContent = now.toLocaleDateString('en-NZ', { month: 'long' });
-      if (yearEl) yearEl.textContent = String(now.getFullYear());
+      if (yearEl) yearEl.textContent = now.toLocaleDateString('en-NZ', { day: '2-digit', month: '2-digit', year: 'numeric' });
       if (dateEl) dateEl.textContent = formatShortDate(now);
     }
 
