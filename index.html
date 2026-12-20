@@ -605,8 +605,8 @@
               </button>
               <button
                 type="button"
-                onclick="printOnPaper()"
-                title="Print this slip on a Bluetooth thermal printer"
+                onclick="printOnPaper(event)"
+                title="Print this slip on a Bluetooth thermal printer (Shift-click to list every Bluetooth device)"
                 class="py-2 border border-[#F5F0E6]/50 hover:bg-[#F5F0E6]/10 cursor-pointer"
               >
                 PAPER
@@ -2444,8 +2444,27 @@
       '0000fee7-0000-1000-8000-00805f9b34fb', '0000ae30-0000-1000-8000-00805f9b34fb', 'e7810a71-73ae-499d-8c15-faa9aef0c3f2',
       '49535343-fe7d-4ae5-8fa9-9fafd205e455'
     ];
+    // The chooser lists only devices that look like thermal printers: a known name start, or one of the usual printer services.
+    // Chrome cannot ask for "printers" in general, so a printer with an unusual name may be missing: Shift-click PAPER lists everything.
+    const THERMAL_NAME_PREFIXES = [
+      'MTP', 'PT-', 'RPP', 'MHT', 'MPT', 'POS', 'XP-', 'ZJ', 'BT', 'GOOJPRT', 'Printer', 'PRINTER', 'printer', 'Thermal', 'THERMAL',
+      'BlueTooth Printer', 'Bluetooth Printer', 'T02', 'M02', 'M110', 'M220', 'M221', 'GB0', 'GT0', 'MX0', 'YHK', 'SP-', 'HM-', 'TP-',
+      'RG-', 'NT-', 'LP', 'Xprinter', 'XPrinter', 'KPrinter', 'Kassa', 'TM-', 'Star', 'EM-', 'iPOS', 'SUNMI', 'Netum', 'NETUM', 'Hprt', 'HPRT', 'Epson'
+    ];
+    const THERMAL_NAME_KEY = 'desk_docket_printer_v1';
     let thermalDevice = null;
     let thermalChar = null;
+
+    function thermalRequestOptions(showAll) {
+      if (showAll) return { acceptAllDevices: true, optionalServices: THERMAL_SERVICES };
+      let saved = '';
+      try { saved = localStorage.getItem(THERMAL_NAME_KEY) || ''; } catch (e) {}
+      const filters = saved ? [{ name: saved }] : [
+        ...THERMAL_NAME_PREFIXES.map(namePrefix => ({ namePrefix })),
+        ...THERMAL_SERVICES.map(service => ({ services: [service] }))
+      ];
+      return { filters, optionalServices: THERMAL_SERVICES };
+    }
 
     function setPrinterStatus(text) {
       const el = document.getElementById('printer-status-text');
@@ -2483,11 +2502,12 @@
       return { bytes: new Uint8Array(out), width: w, height: h };
     }
 
-    async function thermalConnect(forcePick) {
+    async function thermalConnect(forcePick, showAll) {
       if (!forcePick && thermalDevice && thermalChar && thermalDevice.gatt.connected) return thermalChar;
       if (forcePick || !thermalDevice) {
-        thermalDevice = await navigator.bluetooth.requestDevice({ acceptAllDevices: true, optionalServices: THERMAL_SERVICES });
+        thermalDevice = await navigator.bluetooth.requestDevice(thermalRequestOptions(showAll));
         thermalDevice.addEventListener('gattserverdisconnected', () => { thermalChar = null; });
+        try { if (thermalDevice.name) localStorage.setItem(THERMAL_NAME_KEY, thermalDevice.name); } catch (e) {}
       }
       const server = thermalDevice.gatt.connected ? thermalDevice.gatt : await thermalDevice.gatt.connect();
       let found = null;
@@ -2512,7 +2532,8 @@
       }
     }
 
-    async function printOnPaper() {
+    async function printOnPaper(ev) {
+      const showAll = !!(ev && ev.shiftKey);
       if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
       if (!navigator.bluetooth) {
         showToast('NO BLUETOOTH HERE - USING BROWSER PRINT');
@@ -2523,13 +2544,13 @@
         const { bytes } = slipToEscPos(currentReceiptData);
         setPrinterStatus('CONNECTING');
         let ch;
-        try { ch = await thermalConnect(false); }
-        catch (e) { if (e && e.name === 'NotFoundError') throw e; ch = await thermalConnect(true); } // stale connection: choose the printer again
+        try { ch = await thermalConnect(false, showAll); }
+        catch (e) { if (e && e.name === 'NotFoundError') throw e; ch = await thermalConnect(true, showAll); } // stale connection: choose the printer again
         setPrinterStatus('PRINTING');
         await thermalSend(ch, bytes);
         showToast('PRINTED');
       } catch (e) {
-        if (e && e.name === 'NotFoundError') showToast('NO PRINTER CHOSEN'); // the person closed the chooser
+        if (e && e.name === 'NotFoundError') showToast('NO PRINTER CHOSEN - SHIFT-CLICK PAPER TO LIST ALL DEVICES'); // closed the chooser, or none matched
         else { thermalChar = null; showToast('PRINT FAILED - CHECK THE PRINTER IS ON'); }
       } finally {
         setPrinterStatus('READY');

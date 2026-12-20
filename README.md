@@ -27,7 +27,7 @@ A to-do list styled as a thermal receipt printer. Tasks print onto a paper slip 
 
 Open `index.html` in a browser.
 
-**Printing on real paper.** The PAPER button on the Print Slip screen prints the current slip on a Bluetooth (BLE) thermal printer using ESC/POS. It needs Chrome or Edge on a computer or Android (Web Bluetooth). The first press asks you to choose the printer; later presses reuse it. It is set up for 58 mm paper (384 dots, `THERMAL_DOTS` in `index.html`; use 576 for 80 mm). Where Web Bluetooth is not available, the button falls back to the browser's print dialog.
+**Printing on real paper.** The PAPER button on the Print Slip screen prints the current slip on a Bluetooth (BLE) thermal printer using ESC/POS. It needs Chrome or Edge on a computer or Android (Web Bluetooth). The first press lists only devices that look like thermal printers (a known printer name, or a common printer service); if yours is missing, Shift-click PAPER to list every Bluetooth device. The printer you pick is remembered by name, so later visits list only that one. It is set up for 58 mm paper (384 dots, `THERMAL_DOTS` in `index.html`; use 576 for 80 mm). Where Web Bluetooth is not available, the button falls back to the browser's print dialog.
 
 ## Data and privacy
 
