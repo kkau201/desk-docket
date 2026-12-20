@@ -86,50 +86,68 @@
       box-shadow: 0 18px 40px rgba(38, 35, 31, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
     }
 
-    /* Protruding top folder tabs */
+    /* File-folder tabs: a staggered stack on the left edge, tucked behind the sheet, text running up the tab */
+    .folder-wrap { position: relative; padding-left: 36px; }
+    .folder-wrap > section { position: relative; z-index: 1; min-height: 640px; }
+    #view-print > div { min-height: 640px; }
+    .tabs-rail { position: absolute; left: 0; top: 16px; z-index: 0; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; filter: drop-shadow(-1px 1px 1px rgba(38, 35, 31, 0.28)); }
     .folder-tab {
       font-family: 'IBM Plex Mono', monospace;
       font-size: 11px;
-      letter-spacing: 0.08em;
+      letter-spacing: 0.06em;
       text-transform: uppercase;
-      padding: 10px 14px 9px;
-      border: 1px solid rgba(38, 35, 31, 0.25);
-      border-bottom: none;
+      writing-mode: vertical-rl;
+      transform: rotate(180deg);
+      width: 44px;
+      padding: 22px 6px 22px 14px; /* the right side is tucked under the sheet */
+      flex-shrink: 0;
+      border: none;
       cursor: pointer;
-      transition: background-color 0.12s ease;
+      transition: background-color 0.12s ease, margin 0.12s ease, width 0.12s ease;
       display: inline-flex;
       align-items: center;
+      justify-content: flex-start;
       gap: 7px;
-      background-color: #DCD6C3;
-      color: #555046;
+      background-color: #C9BEA0;
+      color: #3F3B31;
       user-select: none;
       white-space: nowrap;
+      /* the element is rotated 180deg, so its right side is the visible outer edge */
+      clip-path: polygon(0 100%, 100% calc(100% - 14px), 100% 14px, 0 0); /* same trapezoid as the top tabs, turned to the left edge */
     }
-
-    .folder-tab:hover {
-      background-color: #E3DEC9;
-    }
-
+    .folder-tab .tab-badge { padding: 4px 2px; font-size: 10px; letter-spacing: 0; }
+    .folder-tab:hover { background-color: #D6CCB0; }
     .folder-tab.active-cream {
       background-color: var(--paper-cream);
       color: var(--paper-ink);
-      border-color: var(--paper-rule);
       font-weight: 600;
-      position: relative;
-      z-index: 2;
-      padding-bottom: 10px;
-      margin-bottom: -1px;
+      width: 52px;
+      margin-top: 0;
     }
-
     .folder-tab.active-oxblood {
       background-color: var(--oxblood);
       color: var(--oxblood-ink);
-      border-color: var(--oxblood-dark);
       font-weight: 600;
-      position: relative;
-      z-index: 2;
-      padding-bottom: 10px;
-      margin-bottom: -1px;
+      width: 52px;
+    }
+    /* Tabs along the top edge: same angled shape, laid flat */
+    .folder-wrap.tabs-top { padding-left: 0; }
+    .folder-wrap.tabs-top .tabs-rail { position: relative; top: auto; z-index: 2; flex-direction: row; align-items: stretch; gap: 4px; padding-left: 8px; flex-wrap: wrap; filter: none; }
+    .folder-wrap.tabs-top .folder-tab {
+      writing-mode: horizontal-tb; transform: none; width: auto; height: auto;
+      padding: 10px 22px 9px; justify-content: center;
+      clip-path: polygon(0 100%, 14px 0, calc(100% - 14px) 0, 100% 100%);
+    }
+    .folder-wrap.tabs-top .folder-tab.active-cream, .folder-wrap.tabs-top .folder-tab.active-oxblood { width: auto; margin-bottom: -1px; padding-bottom: 11px; }
+    .folder-wrap.tabs-top > section { min-height: 0; }
+    .folder-wrap.tabs-top #view-print > div { min-height: 440px; }
+    @media (max-width: 560px) {
+      .folder-wrap { padding-left: 30px; }
+      .folder-tab { width: 38px; font-size: 10px; padding-left: 11px; }
+      .folder-tab.active-cream, .folder-tab.active-oxblood { width: 44px; }
+      .folder-wrap.tabs-top { padding-left: 0; }
+      .folder-wrap.tabs-top .folder-tab { padding: 9px 12px 8px; font-size: 10px; width: auto; }
+      .folder-wrap.tabs-top .folder-tab.active-cream, .folder-wrap.tabs-top .folder-tab.active-oxblood { width: auto; }
     }
 
     /* Authentic 80mm thermal receipt paper with razor-sharp clip-path serrated zigzag edges */
@@ -438,23 +456,23 @@
 </head>
 <body>
 
-  <div class="w-full max-w-[820px]">
-    <!-- Four Protruding Top Folder Tabs in exact order -->
-    <div class="no-print flex flex-wrap items-end gap-1 pl-2" role="tablist">
+  <div class="w-full max-w-[820px] folder-wrap">
+    <!-- Four file-folder tabs down the left edge, in order -->
+    <div class="no-print tabs-rail" role="tablist">
       <button id="tab-list" type="button" class="folder-tab active-cream" onclick="switchTab('list')">
-        01 · TO-DO LIST
-        <span id="badge-list" class="px-1.5 py-0.5 text-[10px] bg-[#26231F] text-[#E9E4D3]">0</span>
+        01 TO-DO LIST
+        <span id="badge-list" class="tab-badge bg-[#26231F] text-[#E9E4D3]">0</span>
       </button>
       <button id="tab-print" type="button" class="folder-tab" onclick="switchTab('print')">
-        02 · PRINT SLIP
-        <span id="badge-pinned" class="px-1.5 py-0.5 text-[10px] bg-[#9A3229] text-[#F5F0E6]">0</span>
+        02 PRINT SLIP
+        <span id="badge-pinned" class="tab-badge bg-[#9A3229] text-[#F5F0E6]">0</span>
       </button>
       <button id="tab-pinboard" type="button" class="folder-tab" onclick="switchTab('pinboard')">
-        03 · PINBOARD
-        <span id="badge-pinboard" class="px-1.5 py-0.5 text-[10px] bg-[#26231F] text-[#E9E4D3]">0</span>
+        03 PINBOARD
+        <span id="badge-pinboard" class="tab-badge bg-[#26231F] text-[#E9E4D3]">0</span>
       </button>
       <button id="tab-settings" type="button" class="folder-tab" onclick="switchTab('settings')">
-        04 · SETTINGS
+        04 SETTINGS
       </button>
     </div>
 
@@ -765,6 +783,19 @@
             </label>
 
             <div>
+              <label for="setting-tab-position" class="block uppercase tracking-wider text-[11px] text-[#555046] mb-1">
+                Folder Tab Position
+              </label>
+              <select
+                id="setting-tab-position"
+                class="h-10 w-full sm:w-56 px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[11px] uppercase tracking-wider text-[#26231F]"
+              >
+                <option value="left">Left Edge</option>
+                <option value="top">Top Edge</option>
+              </select>
+            </div>
+
+            <div>
               <label for="setting-default-scope" class="block uppercase tracking-wider text-[11px] text-[#555046] mb-1">
                 Default Print Scope
               </label>
@@ -938,6 +969,7 @@
     const DEFAULT_SETTINGS = {
       sound: true,
       defaultScope: 'today',
+      tabPosition: 'left',
       footerNote: 'THANK YOU FOR STAYING ON TRACK.'
     };
 
@@ -1202,6 +1234,7 @@
         activeBtn.classList.add(tab === 'print' ? 'active-oxblood' : 'active-cream');
       }
 
+      applyTabPosition();
       if (tab === 'print') updatePrintMeta();
       if (tab === 'pinboard') {
         renderPinboard();
@@ -2686,7 +2719,14 @@
     }
 
     // Settings
+    function applyTabPosition() {
+      const wrap = document.querySelector('.folder-wrap');
+      if (wrap) wrap.classList.toggle('tabs-top', settings.tabPosition === 'top');
+    }
+
     function renderSettings() {
+      const tabSelect = document.getElementById('setting-tab-position');
+      if (tabSelect) tabSelect.value = settings.tabPosition === 'top' ? 'top' : 'left';
       const soundInput = document.getElementById('setting-sound');
       const scopeSelect = document.getElementById('setting-default-scope');
       const footerInput = document.getElementById('setting-footer');
@@ -3009,6 +3049,16 @@
           updatePrintMeta();
         });
       }
+
+      const tabPositionSelect = document.getElementById('setting-tab-position');
+      if (tabPositionSelect) {
+        tabPositionSelect.addEventListener('change', e => {
+          settings.tabPosition = e.target.value === 'top' ? 'top' : 'left';
+          applyTabPosition();
+          saveAll();
+        });
+      }
+      applyTabPosition();
 
       const defaultScopeSelect = document.getElementById('setting-default-scope');
       if (defaultScopeSelect) {
