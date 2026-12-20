@@ -819,6 +819,29 @@
           >
             RESET DEMO TASKS &amp; TAGS
           </button>
+
+          <div class="mt-5 pt-4 border-t border-[#C4BEAB]">
+            <p class="font-mono-arch text-[11px] uppercase tracking-wider text-[#555046] mb-2">
+              Backup &middot; saves tasks, tags, settings, pinboard &amp; archive to a file
+            </p>
+            <div class="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onclick="exportBackup()"
+                class="px-4 py-2 border border-[#26231F] text-[#26231F] font-mono-arch text-[11px] uppercase tracking-wider hover:bg-[#26231F] hover:text-[#F5F0E6] transition-colors cursor-pointer"
+              >
+                EXPORT BACKUP
+              </button>
+              <button
+                type="button"
+                onclick="document.getElementById('import-backup-input').click()"
+                class="px-4 py-2 border border-[#26231F] text-[#26231F] font-mono-arch text-[11px] uppercase tracking-wider hover:bg-[#26231F] hover:text-[#F5F0E6] transition-colors cursor-pointer"
+              >
+                IMPORT BACKUP
+              </button>
+              <input id="import-backup-input" type="file" accept="application/json,.json" class="hidden" />
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -2295,7 +2318,67 @@
       showToast('RESET COMPLETE');
     }
 
+    function exportBackup() {
+      const payload = {
+        app: 'desk-docket',
+        version: 1,
+        exportedAt: new Date().toISOString(),
+        data: { tags, tasks, settings, pinboard, archive: archivedSlips }
+      };
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `desk-docket-backup-${new Date().toISOString().slice(0, 10)}.json`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+      showToast('BACKUP EXPORTED');
+    }
+
+    function importBackupFromFile(file) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onerror = () => showToast('COULD NOT READ FILE');
+      reader.onload = () => {
+        let parsed;
+        try { parsed = JSON.parse(String(reader.result)); } catch (e) { return showToast('INVALID BACKUP FILE'); }
+        const d = parsed && parsed.app === 'desk-docket' ? parsed.data : null;
+        if (!d || !Array.isArray(d.tasks) || !Array.isArray(d.tags)
+            || !Array.isArray(d.pinboard) || !Array.isArray(d.archive)) {
+          return showToast('INVALID BACKUP FILE');
+        }
+        if (!confirm('Import this backup? It will replace all current tasks, tags, settings, pinboard slips and the archive.')) return;
+
+        tags = d.tags.length ? d.tags : [...DEFAULT_TAGS];
+        tasks = d.tasks;
+        tasks.forEach(t => { if (!Array.isArray(t.subtasks)) t.subtasks = []; });
+        settings = Object.assign({}, DEFAULT_SETTINGS, d.settings && typeof d.settings === 'object' ? d.settings : {});
+        pinboard = d.pinboard;
+        archivedSlips = d.archive;
+        highestZ = pinboard.reduce((m, sl) => Math.max(m, sl.z || 1), 10);
+        expandedTaskIds.clear();
+        currentScope = settings.defaultScope || 'today';
+        currentPrintTag = tags[0] || '';
+        saveAll();
+        renderTagDropdown();
+        renderTasks();
+        renderPinboard();
+        renderSettings();
+        showToast('BACKUP IMPORTED');
+      };
+      reader.readAsText(file);
+    }
+
     function bindEvents() {
+      const importInput = document.getElementById('import-backup-input');
+      if (importInput) {
+        importInput.addEventListener('change', () => {
+          importBackupFromFile(importInput.files && importInput.files[0]);
+          importInput.value = '';
+        });
+      }
       const addTaskForm = document.getElementById('add-task-form');
       if (addTaskForm) {
         addTaskForm.addEventListener('submit', e => {
