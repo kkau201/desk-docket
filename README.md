@@ -1,0 +1,18 @@
+# Desk Docket
+
+A to-do list styled as a thermal receipt printer. Tasks print onto a paper slip with a stepper-motor feed sound. Pull the slip left or right to tear it off, with a paper-rip sound, and pin it to a draggable pinboard. Finished slips go to a Completed Roll archive.
+
+## Features
+
+- Single HTML file: no build step, no dependencies to install
+- Drag-to-tear gesture that works with mouse and touch
+- Draggable pinboard; slips stay inside the board, and the board grows to fit long receipts
+- All data is stored locally in your browser (`localStorage`) and never leaves your machine
+
+## Usage
+
+Open `index.html` in a browser.
+
+## Data and privacy
+
+Your tasks, tags, settings, pinboard slips and archive live in your browser's `localStorage`, tied to the address you open the file from. Opening it from a different location, browser or profile starts with empty data. Clearing site data erases it.
