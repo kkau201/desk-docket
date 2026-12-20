@@ -727,17 +727,17 @@
           <h3 class="font-mono-arch text-[11px] font-semibold tracking-[0.16em] uppercase text-[#26231F] mb-3 pb-1 border-b border-[#C4BEAB]">
             MANAGE TAGS
           </h3>
-          <div id="settings-tags-list" class="space-y-2 mb-3"></div>
-          <form id="add-tag-form" class="flex gap-2">
+          <div id="settings-tags-list" class="flex flex-wrap gap-1.5 mb-2"></div>
+          <form id="add-tag-form" class="flex gap-1.5 max-w-xs">
             <input
               id="new-tag-input"
               type="text"
               placeholder="New tag name..."
-              class="h-10 flex-1 px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[12px] uppercase tracking-wider text-[#26231F] focus:outline-none focus:border-[#26231F]"
+              class="h-8 min-w-0 flex-1 px-2 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[11px] uppercase tracking-wider text-[#26231F] focus:outline-none focus:border-[#26231F]"
             />
             <button
               type="submit"
-              class="h-10 px-5 bg-[#26231F] text-[#E9E4D3] font-mono-arch text-[11px] tracking-[0.14em] uppercase cursor-pointer"
+              class="h-8 px-3 bg-[#26231F] text-[#E9E4D3] font-mono-arch text-[11px] tracking-[0.14em] uppercase cursor-pointer"
             >
               ADD TAG
             </button>
@@ -2775,20 +2775,22 @@
 
       if (!list) return;
       list.innerHTML = tags.map((tag, idx) => `
-        <div class="flex gap-2">
+        <div class="inline-flex items-center h-7 bg-[#F6F3E8] border border-[#B2AC98] focus-within:border-[#26231F]">
           <input
             type="text"
             value="${escapeHtml(tag)}"
+            size="${Math.max(4, String(tag).length + 1)}"
+            aria-label="Tag name"
             onchange="renameTag(${idx}, this.value)"
-            class="h-9 flex-1 px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[11px] uppercase tracking-wider text-[#26231F] focus:outline-none focus:border-[#26231F]"
+            class="h-full pl-2 bg-transparent font-mono-arch text-[10px] uppercase tracking-wider text-[#26231F] focus:outline-none"
           />
           <button
             type="button"
             onclick="removeTag(${idx})"
-            class="h-9 px-3 border border-[#B2AC98] font-mono-arch text-[10px] uppercase text-[#555046] hover:border-[#9A3229] hover:text-[#9A3229] cursor-pointer"
-          >
-            REMOVE
-          </button>
+            title="Remove tag"
+            aria-label="Remove tag"
+            class="h-full px-1.5 text-[#9B9585] hover:text-[#9A3229] font-mono-arch text-[12px] leading-none cursor-pointer"
+          >×</button>
         </div>
       `).join('');
     }
