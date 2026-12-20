@@ -849,6 +849,25 @@
               <input id="import-backup-input" type="file" accept="application/json,.json" class="hidden" />
             </div>
           </div>
+
+          <div class="mt-5 pt-4 border-t border-[#C4BEAB]">
+            <p class="font-mono-arch text-[11px] uppercase tracking-wider text-[#555046] mb-2">
+              Phone widget sync &middot; sends your task list (text, tags, ticks) to your own Cloudflare Worker
+            </p>
+            <div class="space-y-2 max-w-md">
+              <input id="sync-url" type="url" placeholder="https://your-worker.workers.dev" autocomplete="off" spellcheck="false"
+                class="h-10 w-full px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[12px] text-[#26231F] focus:outline-none focus:border-[#26231F]" />
+              <input id="sync-token" type="password" placeholder="Write token" autocomplete="off" spellcheck="false"
+                class="h-10 w-full px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[12px] text-[#26231F] focus:outline-none focus:border-[#26231F]" />
+              <div class="flex flex-wrap gap-2">
+                <button type="button" onclick="saveSyncSettings()"
+                  class="px-4 py-2 border border-[#26231F] text-[#26231F] font-mono-arch text-[11px] uppercase tracking-wider hover:bg-[#26231F] hover:text-[#F5F0E6] transition-colors cursor-pointer">SAVE &amp; SYNC</button>
+                <button type="button" onclick="disconnectSync()"
+                  class="px-4 py-2 border border-[#9A3229] text-[#9A3229] font-mono-arch text-[11px] uppercase tracking-wider hover:bg-[#9A3229] hover:text-[#F5F0E6] transition-colors cursor-pointer">DISCONNECT</button>
+              </div>
+              <p id="sync-status" class="font-mono-arch text-[10px] uppercase tracking-wider text-[#6C6659]">NOT CONNECTED</p>
+            </div>
+          </div>
         </div>
       </div>
     </section>
@@ -984,6 +1003,7 @@
         localStorage.setItem(KEYS.pinboard, JSON.stringify(pinboard));
         localStorage.setItem(KEYS.archive, JSON.stringify(archivedSlips));
       } catch (e) {}
+      scheduleSync();
     }
 
     function showToast(msg) {
@@ -2454,6 +2474,7 @@
       if (soundInput) soundInput.checked = !!settings.sound;
       if (scopeSelect) scopeSelect.value = settings.defaultScope || 'today';
       if (footerInput) footerInput.value = settings.footerNote || '';
+      renderSyncSettings();
 
       if (!list) return;
       list.innerHTML = tags.map((tag, idx) => `
@@ -2515,6 +2536,92 @@
       renderPinboard();
       renderSettings();
       showToast('RESET COMPLETE');
+    }
+
+    // ---- Phone widget sync (one-way: this site -> your Cloudflare Worker) ----
+    const SYNC_KEY = 'desk_docket_sync_v1'; // kept outside the backup export on purpose: it holds the write token
+    let syncCfg = {};
+    try { syncCfg = JSON.parse(localStorage.getItem(SYNC_KEY)) || {}; } catch (e) {}
+    let syncTimer = null;
+    let lastSyncedJson = '';
+
+    function setSyncStatus(msg) {
+      const el = document.getElementById('sync-status');
+      if (el) el.textContent = msg;
+    }
+
+    function syncReady() {
+      return typeof syncCfg.url === 'string' && /^https:\/\//.test(syncCfg.url) && !!syncCfg.token;
+    }
+
+    function syncTasksPayload() {
+      return tasks.map(t => ({
+        id: String(t.id),
+        text: t.text,
+        tag: t.tag,
+        today: !!t.today,
+        pinned: !!t.pinned,
+        done: !!t.done,
+        subtasks: (Array.isArray(t.subtasks) ? t.subtasks : []).map(sub => ({ text: sub.text, done: !!sub.done }))
+      }));
+    }
+
+    function scheduleSync() {
+      if (!syncReady()) return;
+      clearTimeout(syncTimer);
+      syncTimer = setTimeout(() => pushSync(false), 6000); // batch quick edits into one push
+    }
+
+    async function pushSync(manual) {
+      if (!syncReady()) { if (manual) showToast('ADD URL AND TOKEN'); return false; }
+      const list = syncTasksPayload();
+      const json = JSON.stringify(list);
+      if (!manual && json === lastSyncedJson) return true;
+      try {
+        const res = await fetch(syncCfg.url.replace(/\/+$/, '') + '/push', {
+          method: 'PUT',
+          headers: { 'Authorization': 'Bearer ' + syncCfg.token, 'Content-Type': 'application/json' },
+          body: JSON.stringify({ v: 1, tasks: list })
+        });
+        if (!res.ok) throw new Error('HTTP ' + res.status);
+        lastSyncedJson = json;
+        setSyncStatus('SYNCED ' + new Date().toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit' }));
+        if (manual) showToast('SYNCED TO WIDGET');
+        return true;
+      } catch (e) {
+        setSyncStatus(e && /HTTP 401/.test(e.message) ? 'WRONG TOKEN' : 'SYNC FAILED - WILL RETRY ON NEXT CHANGE');
+        if (manual) showToast('SYNC FAILED');
+        return false;
+      }
+    }
+
+    function saveSyncSettings() {
+      const url = (document.getElementById('sync-url').value || '').trim();
+      const token = (document.getElementById('sync-token').value || '').trim();
+      if (!/^https:\/\/[^\s]+$/.test(url)) return showToast('URL MUST START WITH HTTPS://');
+      if (token.length < 32) return showToast('TOKEN TOO SHORT');
+      syncCfg = { url, token };
+      try { localStorage.setItem(SYNC_KEY, JSON.stringify(syncCfg)); } catch (e) {}
+      lastSyncedJson = '';
+      pushSync(true);
+    }
+
+    function disconnectSync() {
+      syncCfg = {};
+      clearTimeout(syncTimer);
+      try { localStorage.removeItem(SYNC_KEY); } catch (e) {}
+      document.getElementById('sync-url').value = '';
+      document.getElementById('sync-token').value = '';
+      setSyncStatus('NOT CONNECTED');
+      showToast('SYNC DISCONNECTED');
+    }
+
+    function renderSyncSettings() {
+      const url = document.getElementById('sync-url');
+      const token = document.getElementById('sync-token');
+      if (url) url.value = syncCfg.url || '';
+      if (token) token.value = syncCfg.token || '';
+      setSyncStatus(syncReady() ? 'CONNECTED' : 'NOT CONNECTED');
     }
 
     function exportBackup() {
