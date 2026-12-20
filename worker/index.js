@@ -90,7 +90,7 @@ export default {
       const [tasksRaw, updatedAt] = await Promise.all([env.DOCKET.get('tasks'), env.DOCKET.get('updatedAt')]);
       const tasks = tasksRaw ? JSON.parse(tasksRaw) : [];
       // Public on purpose, so the widget needs no secret. It exposes as little as possible:
-      // today's task names, tags and ticks. No ids, subtasks, pinned flags or other tasks.
+      // today's task names, tags, ticks and an id. No subtasks, pinned flags or other tasks.
       const today = tasks.filter(t => t.today).map(({ id, text, tag, done }) => ({ id, text, tag, done }));
       return reply(200, { updatedAt: updatedAt || null, today });
     }
