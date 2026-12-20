@@ -2,6 +2,20 @@
 
 A to-do list styled as a thermal receipt printer. Tasks print onto a paper slip with a stepper-motor feed sound. Pull the slip left or right to tear it off, with a paper-rip sound, and pin it to a draggable pinboard. Finished slips go to a Completed Roll archive.
 
+## Screenshots
+
+**To-do list**
+
+![To-do list](screenshots/tasks.png)
+
+**Print slip: pull left or right to tear it off**
+
+![Print slip](screenshots/receipt.png)
+
+**Pinboard**
+
+![Pinboard](screenshots/pinboard.png)
+
 ## Features
 
 - Single HTML file: no build step, no dependencies to install

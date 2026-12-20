@@ -2088,7 +2088,7 @@
       let tallest = 0;
       surface.querySelectorAll('.pinned-ticket').forEach(el => { tallest = Math.max(tallest, el.offsetHeight); });
       const baseMin = parseFloat(getComputedStyle(surface).minHeight) || 540;
-      if (tallest + 24 > baseMin) surface.style.minHeight = `${tallest + 24}px`;
+      if (tallest + 48 > baseMin) surface.style.minHeight = `${tallest + 48}px`;
 
       renderArchive();
     }
