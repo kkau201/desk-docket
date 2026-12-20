@@ -32,3 +32,5 @@ Open `index.html` in a browser.
 Your tasks, tags, settings, pinboard slips and archive live in your browser's `localStorage`, tied to the address you open the file from. Opening it from a different location, browser or profile starts with empty data. Clearing site data erases it.
 
 To back up or move your data, open the Settings tab and use **Export Backup** to download a JSON file, then **Import Backup** to restore it in any browser. Importing replaces your current data. Backup files are git-ignored so they don't get committed.
+
+**Phone widget sync (optional).** Settings can send today's task list to your own Cloudflare Worker (see `worker/README.md`) so a phone widget can show it. Click the lock icon on any task to keep it private: private tasks are never uploaded.

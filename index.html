@@ -852,7 +852,7 @@
 
           <div class="mt-5 pt-4 border-t border-[#C4BEAB]">
             <p class="font-mono-arch text-[11px] uppercase tracking-wider text-[#555046] mb-2">
-              Phone widget sync &middot; sends your task list (text, tags, ticks) to your own Cloudflare Worker
+              Phone widget sync &middot; sends your task list (text, tags, ticks) to your own Cloudflare Worker. Tasks marked with the lock icon are never sent
             </p>
             <div class="space-y-2 max-w-md">
               <input id="sync-url" type="url" placeholder="https://your-worker.workers.dev" autocomplete="off" spellcheck="false"
@@ -1374,6 +1374,19 @@
               </button>
               <button
                 type="button"
+                onclick="togglePrivate('${t.id}')"
+                title="${t.private ? 'Private: never uploaded to phone sync (click to allow)' : 'Click to keep private from phone sync'}"
+                aria-label="${t.private ? 'Private task, not synced' : 'Mark task private'}"
+                aria-pressed="${t.private ? 'true' : 'false'}"
+                class="w-6 h-6 flex items-center justify-center cursor-pointer ${t.private ? 'text-[#9A3229]' : 'text-[#9B9585] hover:text-[#26231F]'}"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${t.private ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" stroke-linejoin="round">
+                  <rect x="5" y="11" width="14" height="10" rx="2"/>
+                  <path d="M8 11V7a4 4 0 0 1 8 0v4" fill="none"/>
+                </svg>
+              </button>
+              <button
+                type="button"
                 onclick="deleteTask('${t.id}')"
                 title="Delete task"
                 class="w-6 h-6 flex items-center justify-center text-[#9B9585] hover:text-[#9A3229] font-mono-arch text-[15px] cursor-pointer"
@@ -1517,6 +1530,16 @@
       if (t) t.pinned = !t.pinned;
       saveAll();
       renderTasks();
+    }
+
+    // A private task never leaves this browser: it is left out of the phone-widget sync payload.
+    function togglePrivate(id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      t.private = !t.private;
+      saveAll();
+      renderTasks();
+      showToast(t.private ? 'PRIVATE: NOT SYNCED' : 'WILL SYNC TO WIDGET');
     }
 
     function cycleTag(id) {
@@ -2555,7 +2578,7 @@
     }
 
     function syncTasksPayload() {
-      return tasks.map(t => ({
+      return tasks.filter(t => !t.private).map(t => ({
         id: String(t.id),
         text: t.text,
         tag: t.tag,
