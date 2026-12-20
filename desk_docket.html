@@ -1,0 +1,2404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desk Docket</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%238A1F1B'/%3E%3Cpolygon points='20,16 26,22 32,16 38,22 44,16 50,22 56,16 62,22 68,16 74,22 80,16 80,84 74,78 68,84 62,78 56,84 50,78 44,84 38,78 32,84 26,78 20,84' fill='%23F6EFE0'/%3E%3Crect x='30' y='46' width='40' height='4.5' fill='%238A1F1B'/%3E%3Crect x='30' y='57' width='40' height='4.5' fill='%238A1F1B'/%3E%3Crect x='30' y='68' width='40' height='4.5' fill='%238A1F1B'/%3E%3C/svg%3E">
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: IBM Plex Mono, Inter, Pinyon Script -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=Inter:wght@400;500;600&family=Pinyon+Script&display=swap" rel="stylesheet" />
+  <style>
+    /* Sharp 0px geometric corners everywhere */
+    *, *::before, *::after {
+      border-radius: 0px !important;
+      box-sizing: border-box;
+    }
+
+    :root {
+      --desk-bg: #C8C4B8;
+      --paper-cream: #E9E4D3;
+      --paper-rule: #C4BEAB;
+      --paper-ink: #26231F;
+      --paper-muted: #6C6659;
+      --oxblood: #9A3229;
+      --oxblood-dark: #7B251E;
+      --oxblood-ink: #F5F0E6;
+      --thermal-bg: #FAF9F4;
+      --thermal-today-bg: #F6EFE0;
+      --thermal-ink: #1C1B18;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      background-color: var(--desk-bg);
+      background-image: radial-gradient(rgba(38, 35, 31, 0.14) 1px, transparent 1px);
+      background-size: 18px 18px;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--paper-ink);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      padding: 28px 16px 64px;
+    }
+
+    .font-mono-arch { font-family: 'IBM Plex Mono', monospace; }
+    .font-script { font-family: 'Pinyon Script', cursive; }
+
+    /* Cream ruled stationery sheet with subtle paper grain */
+    .stationery-sheet {
+      background-color: var(--paper-cream);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='0.025'/%3E%3C/svg%3E");
+      border: 1px solid var(--paper-rule);
+      box-shadow: 0 18px 40px rgba(38, 35, 31, 0.18), 0 2px 6px rgba(38, 35, 31, 0.08);
+      position: relative;
+    }
+
+    .ruled-lines {
+      background-image: repeating-linear-gradient(
+        to bottom,
+        transparent,
+        transparent 39px,
+        var(--paper-rule) 39px,
+        var(--paper-rule) 40px
+      );
+    }
+
+    /* Oxblood archival folder with subtle fiber texture */
+    .oxblood-folder {
+      background-color: var(--oxblood);
+      background-image:
+        repeating-linear-gradient(
+          45deg,
+          rgba(255, 255, 255, 0.015) 0px,
+          rgba(255, 255, 255, 0.015) 2px,
+          transparent 2px,
+          transparent 5px
+        ),
+        radial-gradient(circle at 20% 10%, rgba(255, 240, 220, 0.06), transparent 55%),
+        url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23g)' opacity='0.03'/%3E%3C/svg%3E");
+      color: var(--oxblood-ink);
+      border: 1px solid var(--oxblood-dark);
+      box-shadow: 0 18px 40px rgba(38, 35, 31, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    }
+
+    /* Protruding top folder tabs */
+    .folder-tab {
+      font-family: 'IBM Plex Mono', monospace;
+      font-size: 11px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 10px 14px 9px;
+      border: 1px solid rgba(38, 35, 31, 0.25);
+      border-bottom: none;
+      cursor: pointer;
+      transition: background-color 0.12s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      background-color: #DCD6C3;
+      color: #555046;
+      user-select: none;
+      white-space: nowrap;
+    }
+
+    .folder-tab:hover {
+      background-color: #E3DEC9;
+    }
+
+    .folder-tab.active-cream {
+      background-color: var(--paper-cream);
+      color: var(--paper-ink);
+      border-color: var(--paper-rule);
+      font-weight: 600;
+      position: relative;
+      z-index: 2;
+      padding-bottom: 10px;
+      margin-bottom: -1px;
+    }
+
+    .folder-tab.active-oxblood {
+      background-color: var(--oxblood);
+      color: var(--oxblood-ink);
+      border-color: var(--oxblood-dark);
+      font-weight: 600;
+      position: relative;
+      z-index: 2;
+      padding-bottom: 10px;
+      margin-bottom: -1px;
+    }
+
+    /* Authentic 80mm thermal receipt paper with razor-sharp clip-path serrated zigzag edges */
+    .thermal-receipt {
+      background-color: var(--thermal-bg);
+      background-image:
+        linear-gradient(105deg, rgba(255, 255, 255, 0.45) 0%, rgba(250, 249, 244, 0) 35%, rgba(0, 0, 0, 0.015) 100%),
+        linear-gradient(to bottom, rgba(0, 0, 0, 0.03) 0%, rgba(0, 0, 0, 0) 14px);
+      color: var(--thermal-ink);
+      font-family: 'IBM Plex Mono', monospace;
+      width: 100%;
+      max-width: 304px;
+      margin: 0 auto;
+      padding: 24px 16px 26px;
+      position: relative;
+      letter-spacing: -0.01em;
+      clip-path: polygon(
+        0% 8px, 4% 0%, 8% 8px, 12% 0%, 16% 8px, 20% 0%, 24% 8px, 28% 0%, 32% 8px, 36% 0%,
+        40% 8px, 44% 0%, 48% 8px, 52% 0%, 56% 8px, 60% 0%, 64% 8px, 68% 0%, 72% 8px, 76% 0%,
+        80% 8px, 84% 0%, 88% 8px, 92% 0%, 96% 8px, 100% 0%,
+        100% calc(100% - 8px), 96% 100%, 92% calc(100% - 8px), 88% 100%, 84% calc(100% - 8px),
+        80% 100%, 76% calc(100% - 8px), 72% 100%, 68% calc(100% - 8px), 64% 100%, 60% calc(100% - 8px),
+        56% 100%, 52% calc(100% - 8px), 48% 100%, 44% calc(100% - 8px), 40% 100%, 36% calc(100% - 8px),
+        32% 100%, 28% calc(100% - 8px), 24% 100%, 20% calc(100% - 8px), 16% 100%, 12% calc(100% - 8px),
+        8% 100%, 4% calc(100% - 8px), 0% 100%
+      );
+    }
+
+    /* Stand-out archival buff/cream stock for TODAY slips */
+    .thermal-receipt.is-today {
+      background-color: var(--thermal-today-bg);
+      background-image:
+        linear-gradient(105deg, rgba(255, 250, 236, 0.55) 0%, rgba(246, 239, 224, 0) 35%, rgba(154, 50, 41, 0.035) 100%),
+        linear-gradient(to bottom, rgba(154, 50, 41, 0.04) 0%, rgba(0, 0, 0, 0) 20px);
+    }
+
+    /* Bold double-ruled oxblood top banner for TODAY slips */
+    .today-banner {
+      border-top: 2px solid var(--oxblood);
+      border-bottom: 2px solid var(--oxblood);
+      color: var(--oxblood);
+      padding: 4px 6px;
+      margin-bottom: 10px;
+      text-align: center;
+      font-size: 9.5px;
+      font-weight: 700;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      position: relative;
+      background-color: rgba(154, 50, 41, 0.06);
+    }
+
+    .today-banner::before,
+    .today-banner::after {
+      content: "";
+      display: block;
+      height: 1px;
+      background-color: var(--oxblood);
+      opacity: 0.45;
+    }
+
+    .today-banner::before { margin-bottom: 3px; }
+    .today-banner::after { margin-top: 3px; }
+
+    /* Subtle oxblood corner accent on TODAY slips */
+    .today-corner-accent {
+      position: absolute;
+      top: 0;
+      right: 0;
+      width: 0;
+      height: 0;
+      border-style: solid;
+      border-width: 0 22px 22px 0;
+      border-color: transparent var(--oxblood) transparent transparent;
+      pointer-events: none;
+      z-index: 6;
+    }
+
+    /* Shadow wrapper for printed slip in slot */
+    .receipt-shadow-wrap {
+      filter: drop-shadow(0 12px 20px rgba(0, 0, 0, 0.28)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.14));
+    }
+
+    /* Dot leader interactive row */
+    .receipt-row {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 10.5px;
+      line-height: 1.45;
+      padding: 3px 2px;
+      cursor: pointer;
+      transition: background-color 0.1s ease;
+    }
+
+    .receipt-row:hover {
+      background-color: rgba(28, 27, 24, 0.06);
+    }
+
+    .receipt-row .dot-leader {
+      flex: 1 1 auto;
+      border-bottom: 1px dotted rgba(28, 27, 24, 0.35);
+      margin: 0 3px;
+      min-width: 10px;
+      position: relative;
+      top: -2px;
+    }
+
+    /* Indented subtask row on thermal receipts */
+    .receipt-subrow {
+      display: flex;
+      align-items: baseline;
+      gap: 4px;
+      font-size: 9.5px;
+      line-height: 1.4;
+      padding: 2px 2px 2px 16px;
+      cursor: pointer;
+      color: rgba(28, 27, 24, 0.82);
+      transition: background-color 0.1s ease;
+    }
+
+    .receipt-subrow:hover {
+      background-color: rgba(28, 27, 24, 0.05);
+    }
+
+    /* Mechanical stepper-motor clip container */
+    #receipt-clip-stage {
+      overflow: hidden;
+      padding-top: 2px;
+      padding-bottom: 16px;
+    }
+
+    #receipt-clip-stage.overflow-free {
+      overflow: visible;
+    }
+
+    /* Physical horizontal left-or-right drag-to-tear-off styles */
+    .receipt-draggable {
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    .receipt-draggable:active {
+      cursor: grabbing;
+    }
+
+    .receipt-draggable.is-dragging {
+      transition: none !important;
+    }
+
+    .receipt-draggable.is-returning {
+      transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .receipt-draggable.is-torn {
+      transition: transform 0.38s cubic-bezier(0.4, 0, 1, 1), opacity 0.34s ease;
+      opacity: 0 !important;
+      pointer-events: none;
+    }
+
+    #tear-perforation-line {
+      border-top: 1px dashed rgba(245, 240, 230, 0.35);
+      transition: border-color 0.15s ease;
+    }
+
+    #tear-perforation-bar.ready-to-tear #tear-perforation-line {
+      border-top-color: #D9E86B;
+    }
+
+    #tear-perforation-bar.ready-to-tear #tear-hint-text {
+      color: #D9E86B;
+    }
+
+    #tear-progress-fill {
+      height: 2px;
+      width: 0%;
+      background-color: #E9E4D3;
+      margin: 0 auto;
+      transition: background-color 0.15s ease;
+    }
+
+    #tear-perforation-bar.ready-to-tear #tear-progress-fill {
+      background-color: #D9E86B;
+    }
+
+    /* Grid-lined Pinboard desk surface */
+    .pinboard-surface {
+      background-color: #DCD6C4;
+      background-image:
+        linear-gradient(rgba(38, 35, 31, 0.06) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(38, 35, 31, 0.06) 1px, transparent 1px);
+      background-size: 24px 24px;
+      border: 1px solid var(--paper-rule);
+      min-height: 540px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Clean ghost-free pinboard ticket (zero CSS transitions during drag, GPU-composited) */
+    .pinned-ticket {
+      position: absolute;
+      width: 268px;
+      cursor: grab;
+      user-select: none;
+      touch-action: none;
+      transition: none !important;
+      will-change: transform;
+      box-shadow: 0 10px 22px rgba(38, 35, 31, 0.22), 0 1px 4px rgba(38, 35, 31, 0.14);
+      background-color: var(--thermal-bg);
+      border: 1px solid rgba(28, 27, 24, 0.14);
+    }
+
+    .pinned-ticket.is-today-ticket {
+      background-color: var(--thermal-today-bg);
+      border: 1px solid rgba(154, 50, 41, 0.35);
+      box-shadow: 0 12px 26px rgba(154, 50, 41, 0.16), 0 2px 6px rgba(38, 35, 31, 0.16);
+    }
+
+    .pinned-ticket:active {
+      cursor: grabbing;
+      box-shadow: 0 16px 30px rgba(38, 35, 31, 0.28), 0 2px 6px rgba(38, 35, 31, 0.18);
+    }
+
+    .pinned-ticket .thermal-receipt {
+      max-width: 100%;
+      padding: 14px 14px 18px;
+      clip-path: polygon(
+        0% 0%, 100% 0%,
+        100% calc(100% - 7px), 96% 100%, 92% calc(100% - 7px), 88% 100%, 84% calc(100% - 7px),
+        80% 100%, 76% calc(100% - 7px), 72% 100%, 68% calc(100% - 7px), 64% 100%, 60% calc(100% - 7px),
+        56% 100%, 52% calc(100% - 7px), 48% 100%, 44% calc(100% - 7px), 40% 100%, 36% calc(100% - 7px),
+        32% 100%, 28% calc(100% - 7px), 24% 100%, 20% calc(100% - 7px), 16% 100%, 12% calc(100% - 7px),
+        8% 100%, 4% calc(100% - 7px), 0% 100%
+      );
+    }
+
+    /* Archival CLEARED rubber-ink stamp */
+    .cleared-stamp {
+      position: absolute;
+      top: 46%;
+      left: 50%;
+      transform: translate(-50%, -50%) rotate(-12deg);
+      pointer-events: none;
+      z-index: 15;
+      border: 2.5px solid rgba(154, 50, 41, 0.88);
+      padding: 4px;
+      color: rgba(154, 50, 41, 0.9);
+      background-color: rgba(250, 249, 244, 0.22);
+      mix-blend-mode: multiply;
+      text-align: center;
+      font-family: 'IBM Plex Mono', monospace;
+      text-transform: uppercase;
+      user-select: none;
+      box-shadow: 0 0 0 1px rgba(154, 50, 41, 0.12);
+    }
+
+    .cleared-stamp-inner {
+      border: 1px solid rgba(154, 50, 41, 0.72);
+      padding: 6px 14px;
+      line-height: 1.15;
+    }
+
+    .cleared-stamp-title {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.2em;
+      white-space: nowrap;
+    }
+
+    .cleared-stamp-star {
+      width: 12px;
+      height: 12px;
+      flex-shrink: 0;
+      fill: currentColor;
+    }
+
+    .cleared-stamp-date {
+      font-size: 8.5px;
+      font-weight: 600;
+      letter-spacing: 0.16em;
+      margin-top: 2px;
+      opacity: 0.85;
+    }
+
+    @keyframes rubberStampThump {
+      0% {
+        transform: translate(-50%, -50%) rotate(-18deg) scale(1.8);
+        opacity: 0;
+      }
+      65% {
+        transform: translate(-50%, -50%) rotate(-12deg) scale(0.95);
+        opacity: 1;
+      }
+      100% {
+        transform: translate(-50%, -50%) rotate(-12deg) scale(1.0);
+        opacity: 1;
+      }
+    }
+
+    .cleared-stamp.animate-stamp {
+      animation: rubberStampThump 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+
+    /* Clean 80mm thermal receipt print styles */
+    @media print {
+      body {
+        background: #fff !important;
+        padding: 0 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+      #print-only-slip {
+        display: block !important;
+        clip-path: none !important;
+        max-width: 80mm !important;
+        margin: 0 !important;
+        background: #fff !important;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div class="w-full max-w-[820px]">
+    <!-- Four Protruding Top Folder Tabs in exact order -->
+    <div class="no-print flex flex-wrap items-end gap-1 pl-2" role="tablist">
+      <button id="tab-list" type="button" class="folder-tab active-cream" onclick="switchTab('list')">
+        01 · TO-DO LIST
+        <span id="badge-list" class="px-1.5 py-0.5 text-[10px] bg-[#26231F] text-[#E9E4D3]">0</span>
+      </button>
+      <button id="tab-print" type="button" class="folder-tab" onclick="switchTab('print')">
+        02 · PRINT SLIP
+        <span id="badge-pinned" class="px-1.5 py-0.5 text-[10px] bg-[#9A3229] text-[#F5F0E6]">0</span>
+      </button>
+      <button id="tab-pinboard" type="button" class="folder-tab" onclick="switchTab('pinboard')">
+        03 · PINBOARD
+        <span id="badge-pinboard" class="px-1.5 py-0.5 text-[10px] bg-[#26231F] text-[#E9E4D3]">0</span>
+      </button>
+      <button id="tab-settings" type="button" class="folder-tab" onclick="switchTab('settings')">
+        04 · SETTINGS
+      </button>
+    </div>
+
+    <!-- =========================================================
+         01 · TO-DO LIST (Cream Ruled Stationery Sheet)
+         ========================================================= -->
+    <section id="view-list" class="no-print stationery-sheet">
+      <div class="flex items-center justify-between px-6 py-3 border-b border-[#C4BEAB] font-mono-arch text-[11px] tracking-[0.14em] uppercase text-[#555046]">
+        <span>DESK DOCKET</span>
+        <span id="header-year">2026</span>
+      </div>
+
+      <div class="px-6 py-5 border-b border-[#C4BEAB] flex flex-col items-center">
+        <div class="border border-[#8F8978] px-5 py-1.5 font-mono-arch text-[11px] tracking-[0.2em] uppercase text-[#26231F]">
+          TO-DO LIST
+        </div>
+        <h1 id="month-heading" class="font-script text-[54px] leading-none text-[#26231F] mt-3 mb-1">
+          December
+        </h1>
+      </div>
+
+      <!-- Flush h-10 (40px) Task Entry Bar -->
+      <form id="add-task-form" class="px-6 py-4 border-b border-[#C4BEAB] flex flex-col sm:flex-row gap-2 bg-[#E3DEC9]/60">
+        <input
+          id="task-input"
+          type="text"
+          placeholder="Add a task to your docket..."
+          autocomplete="off"
+          class="h-10 flex-1 px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[12px] text-[#26231F] placeholder-[#8A8374] focus:outline-none focus:border-[#26231F]"
+        />
+        <div class="relative sm:w-36 h-10">
+          <select
+            id="task-tag"
+            aria-label="Task tag"
+            class="h-10 w-full appearance-none pl-3 pr-8 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[11px] uppercase tracking-wider text-[#26231F] focus:outline-none focus:border-[#26231F] cursor-pointer"
+          ></select>
+          <svg class="pointer-events-none w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[#555046]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <polyline points="6 9 12 15 18 9"></polyline>
+          </svg>
+        </div>
+        <button
+          type="submit"
+          class="h-10 px-5 bg-[#26231F] text-[#E9E4D3] font-mono-arch text-[11px] tracking-[0.14em] uppercase hover:bg-[#3F3A33] transition-colors cursor-pointer"
+        >
+          ADD
+        </button>
+      </form>
+
+      <!-- Ruled Lines Container with Double Vertical Margins -->
+      <div class="relative ruled-lines min-h-[320px]">
+        <div class="hidden sm:block absolute top-0 bottom-0 left-9 w-[1px] bg-[#C4BEAB]"></div>
+        <div class="hidden sm:block absolute top-0 bottom-0 left-10 w-[1px] bg-[#C4BEAB]"></div>
+        <div class="hidden sm:block absolute top-0 bottom-0 right-9 w-[1px] bg-[#C4BEAB]"></div>
+        <div class="hidden sm:block absolute top-0 bottom-0 right-10 w-[1px] bg-[#C4BEAB]"></div>
+
+        <ul id="task-list" class="sm:px-14 px-4 divide-y divide-transparent"></ul>
+
+        <div id="empty-list" class="hidden sm:px-14 px-4 py-16 text-center font-mono-arch text-[12px] text-[#6C6659] uppercase tracking-wider">
+          No tasks on the docket yet.
+        </div>
+      </div>
+
+      <div class="px-6 py-3 border-t border-[#C4BEAB] flex flex-wrap items-center justify-between gap-2 font-mono-arch text-[10px] tracking-[0.12em] uppercase text-[#6C6659]">
+        <span>PRESS / OR ⌘K TO QUICK ADD · CLICK TAG TO CYCLE</span>
+        <span id="list-summary">0 TODAY · 0 ACTIVE · 0 PINNED</span>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         02 · PRINT SLIP (Oxblood Archival Folder)
+         ========================================================= -->
+    <section id="view-print" class="no-print oxblood-folder hidden">
+      <div class="grid grid-cols-1 md:grid-cols-12">
+        <!-- Left Column: Metadata & Controls -->
+        <div class="md:col-span-6 p-6 md:p-8 flex flex-col justify-between border-b md:border-b-0 md:border-r border-[#F5F0E6]/25">
+          <div>
+            <div class="font-mono-arch text-[10px] tracking-[0.18em] uppercase opacity-75 mb-2">
+              EDITION · ARCHIVAL PRINTER
+            </div>
+            <h2 class="text-[36px] font-semibold tracking-tight leading-none mb-6">
+              desk<br />docket
+            </h2>
+
+            <!-- Metadata Grid -->
+            <div class="border border-[#F5F0E6]/45 font-mono-arch text-[11px] uppercase tracking-wider mb-6">
+              <div class="flex justify-between px-3 py-2 border-b border-[#F5F0E6]/45">
+                <span class="opacity-75">DATE</span>
+                <span id="meta-date">--</span>
+              </div>
+              <div class="flex justify-between px-3 py-2 border-b border-[#F5F0E6]/45">
+                <span class="opacity-75">SCOPE</span>
+                <span id="meta-scope">TODAY'S SLIP</span>
+              </div>
+              <div class="flex justify-between px-3 py-2">
+                <span class="opacity-75">ITEMS TO PRINT</span>
+                <span id="meta-count">0</span>
+              </div>
+            </div>
+
+            <!-- 5-Way Print Scope Bar -->
+            <div class="mb-5">
+              <div class="font-mono-arch text-[10px] tracking-[0.16em] uppercase opacity-75 mb-2">
+                PRINT SCOPE
+              </div>
+              <div class="grid grid-cols-5 border border-[#F5F0E6]/50 font-mono-arch text-[9.5px] tracking-wider uppercase">
+                <button type="button" data-scope="today" class="scope-btn py-2 px-1 cursor-pointer transition-colors whitespace-nowrap">
+                  TODAY
+                </button>
+                <button type="button" data-scope="pinned" class="scope-btn py-2 px-1 border-l border-[#F5F0E6]/50 cursor-pointer transition-colors whitespace-nowrap">
+                  PINNED
+                </button>
+                <button type="button" data-scope="active" class="scope-btn py-2 px-1 border-l border-[#F5F0E6]/50 cursor-pointer transition-colors whitespace-nowrap">
+                  ACTIVE
+                </button>
+                <button type="button" data-scope="all" class="scope-btn py-2 px-1 border-l border-[#F5F0E6]/50 cursor-pointer transition-colors whitespace-nowrap">
+                  ALL
+                </button>
+                <button type="button" data-scope="tag" class="scope-btn py-2 px-1 border-l border-[#F5F0E6]/50 cursor-pointer transition-colors whitespace-nowrap">
+                  BY TAG
+                </button>
+              </div>
+              <!-- Synced Oxblood Tag Dropdown shown when BY TAG is active -->
+              <div id="print-tag-wrapper" class="relative mt-2 hidden">
+                <select
+                  id="print-tag-select"
+                  aria-label="Filter receipt by tag"
+                  class="h-10 w-full appearance-none pl-3 pr-8 bg-[#7B251E]/70 border border-[#F5F0E6]/50 font-mono-arch text-[11px] uppercase tracking-wider text-[#F5F0E6] focus:outline-none focus:border-[#E9E4D3] cursor-pointer"
+                ></select>
+                <svg class="pointer-events-none w-3.5 h-3.5 absolute right-2.5 top-1/2 -translate-y-1/2 text-[#F5F0E6]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <polyline points="6 9 12 15 18 9"></polyline>
+                </svg>
+              </div>
+            </div>
+          </div>
+
+          <!-- Printer Action Buttons -->
+          <div class="space-y-2">
+            <button
+              id="btn-print-slip"
+              type="button"
+              onclick="printReceipt()"
+              class="w-full py-3 bg-[#E9E4D3] text-[#26231F] font-mono-arch text-[12px] font-semibold tracking-[0.16em] uppercase hover:bg-white transition-colors cursor-pointer"
+            >
+              PRINT TODAY
+            </button>
+            <div class="grid grid-cols-3 gap-2 font-mono-arch text-[10px] tracking-[0.1em] uppercase">
+              <button
+                type="button"
+                onclick="copyCurrentReceipt()"
+                class="py-2 border border-[#F5F0E6]/50 hover:bg-[#F5F0E6]/10 cursor-pointer"
+              >
+                COPY
+              </button>
+              <button
+                type="button"
+                onclick="window.print()"
+                class="py-2 border border-[#F5F0E6]/50 hover:bg-[#F5F0E6]/10 cursor-pointer"
+              >
+                PAPER
+              </button>
+              <button
+                type="button"
+                onclick="tearOffToPinboard()"
+                class="py-2 border border-[#F5F0E6]/50 hover:bg-[#F5F0E6]/10 cursor-pointer"
+              >
+                TEAR OFF
+              </button>
+            </div>
+            <div class="flex items-center justify-between pt-2 font-mono-arch text-[10px] tracking-[0.14em] uppercase opacity-75">
+              <span class="inline-flex items-center gap-1.5">
+                <span id="printer-led" class="inline-block w-2 h-2 bg-[#D9E86B]"></span>
+                <span id="printer-status-text">READY</span>
+              </span>
+              <span id="printer-sound-status">AUDIO: ON</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right Column: Dark Printer Slot & Horizontal Tear-Off Viewport -->
+        <div class="md:col-span-6 p-6 flex flex-col items-center justify-start min-h-[440px] bg-black/15">
+          <!-- Recessed cutter bar slot -->
+          <div class="w-full max-w-[324px] h-3.5 bg-[#191714] border-b border-white/15 shadow-inner relative z-20 flex items-center justify-center">
+            <div class="w-[306px] h-[2px] bg-[#0B0A08]"></div>
+          </div>
+
+          <!-- Horizontal perforation hint & centered progress bar -->
+          <div id="tear-perforation-bar" class="w-full max-w-[304px] hidden pt-2 pb-1 relative z-10">
+            <div id="tear-perforation-line" class="w-full"></div>
+            <div class="w-full h-[2px] bg-[#F5F0E6]/10 mt-0.5">
+              <div id="tear-progress-fill"></div>
+            </div>
+            <div id="tear-hint-text" class="text-center font-mono-arch text-[9px] tracking-[0.16em] uppercase text-[#F5F0E6]/70 mt-1.5">
+              ← PULL LEFT OR RIGHT TO TEAR →
+            </div>
+          </div>
+
+          <!-- Stepper-motor clip stage -->
+          <div id="receipt-clip-stage" class="w-full max-w-[304px] overflow-free">
+            <div id="receipt-placeholder" class="py-20 text-center font-mono-arch text-[11px] uppercase tracking-[0.16em] opacity-70 border border-dashed border-[#F5F0E6]/35 mt-2">
+              CLICK PRINT TO FEED SLIP
+            </div>
+            <div id="active-receipt" class="hidden"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         03 · PINBOARD (Grid-Lined Draggable Multi-Ticket Desk)
+         ========================================================= -->
+    <section id="view-pinboard" class="no-print stationery-sheet hidden">
+      <div class="flex flex-wrap items-center justify-between gap-2 px-6 py-3 border-b border-[#C4BEAB] font-mono-arch text-[11px] tracking-[0.14em] uppercase text-[#555046]">
+        <span>PINBOARD · DRAG SLIPS TO ARRANGE · CLICK TASK TO CHECK</span>
+        <button
+          type="button"
+          onclick="clearPinboard()"
+          class="px-3 py-1 border border-[#8F8978] text-[#26231F] hover:bg-[#26231F] hover:text-[#E9E4D3] transition-colors cursor-pointer text-[10px]"
+        >
+          CLEAR PINBOARD
+        </button>
+      </div>
+
+      <div id="pinboard-surface" class="pinboard-surface">
+        <div id="pinboard-empty" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 font-mono-arch text-[12px] uppercase tracking-wider text-[#6C6659]">
+          <div class="mb-2">NO TORN-OFF SLIPS YET.</div>
+          <div class="text-[11px] opacity-80">Print a receipt on 02 · PRINT SLIP and pull left/right or click TEAR OFF.</div>
+        </div>
+      </div>
+
+      <!-- Collapsible Archived Roll / Ledger -->
+      <div class="border-t border-[#C4BEAB] bg-[#E3DEC9]/75">
+        <div class="flex items-center justify-between px-6 py-2.5 font-mono-arch text-[11px] tracking-[0.14em] uppercase text-[#555046]">
+          <button
+            type="button"
+            onclick="toggleArchivePanel()"
+            class="flex items-center gap-2 hover:text-[#26231F] cursor-pointer"
+          >
+            <span id="archive-caret" class="inline-block w-3 text-center">▸</span>
+            <span id="archive-toggle-label">ARCHIVED ROLL (0)</span>
+          </button>
+          <button
+            id="btn-clear-archive"
+            type="button"
+            onclick="clearArchive()"
+            class="hidden px-2.5 py-0.5 border border-[#8F8978] text-[#26231F] hover:bg-[#9A3229] hover:border-[#9A3229] hover:text-[#F5F0E6] transition-colors cursor-pointer text-[10px]"
+          >
+            CLEAR ARCHIVE
+          </button>
+        </div>
+        <div id="archive-panel" class="hidden border-t border-[#C4BEAB] bg-[#E9E4D3] px-6 py-3">
+          <div id="archive-list" class="divide-y divide-[#C4BEAB]"></div>
+          <div id="archive-empty" class="py-4 text-center font-mono-arch text-[11px] uppercase tracking-wider text-[#6C6659]">
+            No archived slips yet. Click ARCHIVE on any pinboard receipt to file it away.
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         04 · SETTINGS (Configuration Sheet)
+         ========================================================= -->
+    <section id="view-settings" class="no-print stationery-sheet hidden">
+      <div class="flex items-center justify-between px-6 py-3 border-b border-[#C4BEAB] font-mono-arch text-[11px] tracking-[0.14em] uppercase text-[#555046]">
+        <span>SETTINGS &amp; CONFIGURATION</span>
+        <span>LOCAL STORAGE</span>
+      </div>
+
+      <div class="p-6 space-y-8">
+        <!-- Custom Tag Manager -->
+        <div>
+          <h3 class="font-mono-arch text-[11px] font-semibold tracking-[0.16em] uppercase text-[#26231F] mb-3 pb-1 border-b border-[#C4BEAB]">
+            MANAGE TAGS
+          </h3>
+          <div id="settings-tags-list" class="space-y-2 mb-3"></div>
+          <form id="add-tag-form" class="flex gap-2">
+            <input
+              id="new-tag-input"
+              type="text"
+              placeholder="New tag name..."
+              class="h-10 flex-1 px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[12px] uppercase tracking-wider text-[#26231F] focus:outline-none focus:border-[#26231F]"
+            />
+            <button
+              type="submit"
+              class="h-10 px-5 bg-[#26231F] text-[#E9E4D3] font-mono-arch text-[11px] tracking-[0.14em] uppercase cursor-pointer"
+            >
+              ADD TAG
+            </button>
+          </form>
+        </div>
+
+        <!-- Printer Preferences -->
+        <div>
+          <h3 class="font-mono-arch text-[11px] font-semibold tracking-[0.16em] uppercase text-[#26231F] mb-3 pb-1 border-b border-[#C4BEAB]">
+            RECEIPT &amp; PRINTER PREFERENCES
+          </h3>
+          <div class="space-y-4 font-mono-arch text-[12px]">
+            <label class="flex items-center justify-between cursor-pointer">
+              <span class="uppercase tracking-wider">Thermal printer sound effects</span>
+              <input id="setting-sound" type="checkbox" class="w-4 h-4 accent-[#26231F] cursor-pointer" />
+            </label>
+
+            <div>
+              <label for="setting-default-scope" class="block uppercase tracking-wider text-[11px] text-[#555046] mb-1">
+                Default Print Scope
+              </label>
+              <select
+                id="setting-default-scope"
+                class="h-10 w-full sm:w-56 px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[11px] uppercase tracking-wider text-[#26231F]"
+              >
+                <option value="today">Today Only</option>
+                <option value="pinned">Pinned Only</option>
+                <option value="active">All Active</option>
+                <option value="all">Everything (incl. done)</option>
+                <option value="tag">By Tag</option>
+              </select>
+            </div>
+
+            <div>
+              <label for="setting-footer" class="block uppercase tracking-wider text-[11px] text-[#555046] mb-1">
+                Receipt Footer Note
+              </label>
+              <input
+                id="setting-footer"
+                type="text"
+                class="h-10 w-full px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[12px] text-[#26231F] focus:outline-none focus:border-[#26231F]"
+              />
+            </div>
+          </div>
+        </div>
+
+        <!-- Data Management -->
+        <div>
+          <h3 class="font-mono-arch text-[11px] font-semibold tracking-[0.16em] uppercase text-[#26231F] mb-3 pb-1 border-b border-[#C4BEAB]">
+            DATA MANAGEMENT
+          </h3>
+          <button
+            type="button"
+            onclick="resetDemoData()"
+            class="px-4 py-2 border border-[#9A3229] text-[#9A3229] font-mono-arch text-[11px] uppercase tracking-wider hover:bg-[#9A3229] hover:text-[#F5F0E6] transition-colors cursor-pointer"
+          >
+            RESET DEMO TASKS &amp; TAGS
+          </button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- Hidden print target for @media print -->
+  <div id="print-only-slip" class="hidden thermal-receipt"></div>
+
+  <!-- Toast Notification -->
+  <div
+    id="toast"
+    class="no-print fixed bottom-5 right-5 bg-[#26231F] text-[#E9E4D3] font-mono-arch text-[11px] uppercase tracking-[0.14em] px-4 py-2.5 border border-[#C4BEAB] opacity-0 pointer-events-none transition-opacity z-50"
+  ></div>
+
+  <script>
+    const KEYS = {
+      tasks: 'desk_docket_tasks_v1',
+      tags: 'desk_docket_tags_v1',
+      settings: 'desk_docket_settings_v1',
+      pinboard: 'desk_docket_pinboard_v1',
+      archive: 'desk_docket_archive_v1'
+    };
+
+    const DEFAULT_TAGS = ['WORK', 'ERRAND', 'HOME', 'IDEA'];
+
+    function makeId() {
+      return (typeof crypto !== 'undefined' && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : 'id-' + Math.random().toString(36).slice(2) + Date.now();
+    }
+
+    function formatShortDate(date) {
+      const d = date instanceof Date ? date : new Date();
+      return d.toLocaleDateString('en-NZ', { day: '2-digit', month: 'short', year: 'numeric' }).toUpperCase();
+    }
+
+    function formatStampDate(date) {
+      const d = date instanceof Date ? date : new Date();
+      return d.toLocaleDateString('en-NZ', { day: '2-digit', month: 'short' }).toUpperCase();
+    }
+
+    function createDefaultTasks() {
+      return [
+        {
+          id: makeId(),
+          text: 'Pick up milk and coffee beans',
+          tag: 'ERRAND',
+          pinned: true,
+          today: true,
+          done: false,
+          subtasks: [
+            { id: makeId(), text: 'Check whole beans jar', done: true },
+            { id: makeId(), text: 'Grab oat milk carton', done: false }
+          ]
+        },
+        {
+          id: makeId(),
+          text: 'Send updated portfolio link',
+          tag: 'WORK',
+          pinned: true,
+          today: true,
+          done: false,
+          subtasks: [
+            { id: makeId(), text: 'Test live demo links', done: false },
+            { id: makeId(), text: 'Write short cover email', done: false }
+          ]
+        },
+        {
+          id: makeId(),
+          text: 'Water outdoor zinnia seedlings',
+          tag: 'HOME',
+          pinned: false,
+          today: false,
+          done: false,
+          subtasks: []
+        },
+        {
+          id: makeId(),
+          text: 'Sketch receipt photobooth layout',
+          tag: 'IDEA',
+          pinned: true,
+          today: true,
+          done: false,
+          subtasks: []
+        }
+      ];
+    }
+
+    const DEFAULT_SETTINGS = {
+      sound: true,
+      defaultScope: 'today',
+      footerNote: 'THANK YOU FOR STAYING ON TRACK.'
+    };
+
+    let tags = [...DEFAULT_TAGS];
+    let tasks = createDefaultTasks();
+    let settings = { ...DEFAULT_SETTINGS };
+    let pinboard = [];
+    let archivedSlips = [];
+    let expandedTaskIds = new Set();
+    let archiveExpanded = false;
+
+    try {
+      const savedTags = JSON.parse(localStorage.getItem(KEYS.tags));
+      if (Array.isArray(savedTags) && savedTags.length > 0) tags = savedTags;
+      const savedTasks = JSON.parse(localStorage.getItem(KEYS.tasks));
+      if (Array.isArray(savedTasks)) tasks = savedTasks;
+      const savedSettings = JSON.parse(localStorage.getItem(KEYS.settings));
+      if (savedSettings && typeof savedSettings === 'object') {
+        settings = Object.assign({}, DEFAULT_SETTINGS, savedSettings);
+      }
+      const savedPinboard = JSON.parse(localStorage.getItem(KEYS.pinboard));
+      if (Array.isArray(savedPinboard)) pinboard = savedPinboard;
+      const savedArchive = JSON.parse(localStorage.getItem(KEYS.archive));
+      if (Array.isArray(savedArchive)) archivedSlips = savedArchive;
+    } catch (e) {}
+
+    // Ensure every task has a subtasks array
+    tasks.forEach(t => { if (!Array.isArray(t.subtasks)) t.subtasks = []; });
+
+    let currentScope = settings.defaultScope || 'today';
+    let currentPrintTag = tags[0] || '';
+    let currentReceiptData = null;
+    let highestZ = pinboard.reduce((m, s) => Math.max(m, s.z || 1), 10);
+    let feedTimer = null;
+    let isFeeding = false;
+
+    function saveAll() {
+      try {
+        localStorage.setItem(KEYS.tags, JSON.stringify(tags));
+        localStorage.setItem(KEYS.tasks, JSON.stringify(tasks));
+        localStorage.setItem(KEYS.settings, JSON.stringify(settings));
+        localStorage.setItem(KEYS.pinboard, JSON.stringify(pinboard));
+        localStorage.setItem(KEYS.archive, JSON.stringify(archivedSlips));
+      } catch (e) {}
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      if (!el) return;
+      el.textContent = msg;
+      el.style.opacity = '1';
+      clearTimeout(window._toastTimer);
+      window._toastTimer = setTimeout(() => { el.style.opacity = '0'; }, 2000);
+    }
+
+    function copyTextToClipboard(text) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast('SLIP COPIED');
+      } catch (e) {
+        showToast('COPY FAILED');
+      }
+      document.body.removeChild(ta);
+    }
+
+    // Layered Web Audio API: stepper-motor feed + realistic serrated thermal paper-rip
+    let sharedAudioCtx = null;
+    function getAudioCtx() {
+      const AudioCtx = window.AudioContext || window.webkitAudioContext;
+      if (!AudioCtx) return null;
+      if (!sharedAudioCtx) sharedAudioCtx = new AudioCtx();
+      if (sharedAudioCtx.state === 'suspended') {
+        sharedAudioCtx.resume().catch(() => {});
+      }
+      return sharedAudioCtx;
+    }
+
+    function playThermalStepPulse(stepDurationSec = 0.048) {
+      if (!settings.sound) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+
+        const motorOsc = ctx.createOscillator();
+        const motorGain = ctx.createGain();
+        const motorFilter = ctx.createBiquadFilter();
+        motorOsc.type = 'sawtooth';
+        const jitter = (Math.random() - 0.5) * 14;
+        motorOsc.frequency.setValueAtTime(118 + jitter, now);
+        motorOsc.frequency.exponentialRampToValueAtTime(84, now + stepDurationSec);
+        motorFilter.type = 'lowpass';
+        motorFilter.frequency.setValueAtTime(340, now);
+
+        motorGain.gain.setValueAtTime(0.001, now);
+        motorGain.gain.linearRampToValueAtTime(0.048, now + 0.004);
+        motorGain.gain.exponentialRampToValueAtTime(0.001, now + stepDurationSec);
+
+        motorOsc.connect(motorFilter);
+        motorFilter.connect(motorGain);
+        motorGain.connect(ctx.destination);
+        motorOsc.start(now);
+        motorOsc.stop(now + stepDurationSec + 0.008);
+
+        const noiseLen = Math.max(1, Math.floor(ctx.sampleRate * stepDurationSec));
+        const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+        const data = noiseBuf.getChannelData(0);
+        for (let i = 0; i < noiseLen; i++) {
+          const env = Math.sin((i / noiseLen) * Math.PI);
+          data[i] = (Math.random() * 2 - 1) * env;
+        }
+        const noise = ctx.createBufferSource();
+        noise.buffer = noiseBuf;
+        const bp = ctx.createBiquadFilter();
+        bp.type = 'bandpass';
+        bp.frequency.setValueAtTime(2200 + Math.random() * 450, now);
+        bp.Q.setValueAtTime(1.8, now);
+        const nGain = ctx.createGain();
+        nGain.gain.setValueAtTime(0.032, now);
+
+        noise.connect(bp);
+        bp.connect(nGain);
+        nGain.connect(ctx.destination);
+        noise.start(now);
+      } catch (e) {}
+    }
+
+    /**
+     * Realistic 0.28s thermal paper-rip sound effect:
+     * Smooth high-passed pink/white noise sweep (1400 Hz -> 2900 Hz)
+     * with subtle micro-serration fluttering and NO low-end thump or harsh slap.
+     */
+    function playPaperRipSound() {
+      if (!settings.sound) return;
+      try {
+        const ctx = getAudioCtx();
+        if (!ctx) return;
+        const now = ctx.currentTime;
+        const duration = 0.28;
+        const sampleCount = Math.floor(ctx.sampleRate * duration);
+        const buffer = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
+        const output = buffer.getChannelData(0);
+
+        // Blend gentle pink-ish noise with fine white grit + subtle serration flutter
+        let b0 = 0, b1 = 0, b2 = 0;
+        for (let i = 0; i < sampleCount; i++) {
+          const t = i / sampleCount;
+          const white = Math.random() * 2 - 1;
+          b0 = 0.997 * b0 + white * 0.029;
+          b1 = 0.985 * b1 + white * 0.032;
+          b2 = 0.950 * b2 + white * 0.048;
+          const pink = (b0 + b1 + b2 + white * 0.18) * 0.85;
+
+          // Smooth fade-in (no harsh initial slap) and crisp airy decay
+          const attack = Math.min(1, t / 0.14);
+          const release = Math.pow(1 - t, 1.35);
+          // Micro-serration flutter as the receipt glides across the metal tear bar
+          const flutter = 0.78 + 0.22 * Math.sin(t * Math.PI * 26) * (0.6 + 0.4 * Math.sin(t * Math.PI * 7));
+          output[i] = (pink * 0.65 + white * 0.35) * attack * release * flutter;
+        }
+
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+
+        // High-pass sweep from 1400 Hz -> 2900 Hz removes any low-end thump
+        const hp = ctx.createBiquadFilter();
+        hp.type = 'highpass';
+        hp.frequency.setValueAtTime(1400, now);
+        hp.frequency.exponentialRampToValueAtTime(2900, now + duration);
+        hp.Q.setValueAtTime(0.7, now);
+
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.11, now + 0.038);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+        source.connect(hp);
+        hp.connect(gain);
+        gain.connect(ctx.destination);
+        source.start(now);
+      } catch (e) {}
+    }
+
+    // Crisp variable-width SVG barcode generator
+    function generateBarcodeSVG(codeStr) {
+      const seedStr = String(codeStr || '0000000000');
+      let seed = 0;
+      for (let i = 0; i < seedStr.length; i++) {
+        seed = (seed * 31 + seedStr.charCodeAt(i)) >>> 0;
+      }
+      function nextRand() {
+        seed = (seed * 1664525 + 1013904223) >>> 0;
+        return seed / 4294967296;
+      }
+
+      const bars = [];
+      let x = 2;
+      const totalWidth = 228;
+      bars.push({ x, w: 2 }); x += 3;
+      bars.push({ x, w: 1 }); x += 3;
+      bars.push({ x, w: 3 }); x += 4;
+
+      while (x < totalWidth - 12) {
+        const w = [1, 1, 2, 2, 3, 4][Math.floor(nextRand() * 6)];
+        const gap = [1, 2, 2, 3][Math.floor(nextRand() * 4)];
+        if (x + w > totalWidth - 10) break;
+        bars.push({ x, w });
+        x += w + gap;
+      }
+
+      bars.push({ x: totalWidth - 9, w: 2 });
+      bars.push({ x: totalWidth - 6, w: 1 });
+      bars.push({ x: totalWidth - 3, w: 2 });
+
+      const rects = bars.map(b => `<rect x="${b.x}" y="0" width="${b.w}" height="34" fill="#1C1B18" />`).join('');
+      return `
+        <svg viewBox="0 0 ${totalWidth} 34" class="w-full h-[34px] block" preserveAspectRatio="none" aria-hidden="true">
+          ${rects}
+        </svg>
+      `;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    function initDates() {
+      const now = new Date();
+      const monthEl = document.getElementById('month-heading');
+      const yearEl = document.getElementById('header-year');
+      const dateEl = document.getElementById('meta-date');
+      if (monthEl) monthEl.textContent = now.toLocaleDateString('en-NZ', { month: 'long' });
+      if (yearEl) yearEl.textContent = String(now.getFullYear());
+      if (dateEl) dateEl.textContent = formatShortDate(now);
+    }
+
+    function switchTab(tab) {
+      ['list', 'print', 'pinboard', 'settings'].forEach(t => {
+        const view = document.getElementById(`view-${t}`);
+        const btn = document.getElementById(`tab-${t}`);
+        if (view) view.classList.toggle('hidden', t !== tab);
+        if (btn) btn.classList.remove('active-cream', 'active-oxblood');
+      });
+
+      const activeBtn = document.getElementById(`tab-${tab}`);
+      if (activeBtn) {
+        activeBtn.classList.add(tab === 'print' ? 'active-oxblood' : 'active-cream');
+      }
+
+      if (tab === 'print') updatePrintMeta();
+      if (tab === 'pinboard') {
+        renderPinboard();
+        renderArchive();
+      }
+      if (tab === 'settings') renderSettings();
+    }
+
+    function renderTagDropdown() {
+      const taskSelect = document.getElementById('task-tag');
+      if (taskSelect) {
+        taskSelect.innerHTML = tags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+      }
+      const printTagSelect = document.getElementById('print-tag-select');
+      if (printTagSelect) {
+        if (!tags.includes(currentPrintTag)) currentPrintTag = tags[0] || '';
+        printTagSelect.innerHTML = tags.map(t => `<option value="${escapeHtml(t)}">${escapeHtml(t)}</option>`).join('');
+        printTagSelect.value = currentPrintTag;
+      }
+    }
+
+    function renderTasks() {
+      const list = document.getElementById('task-list');
+      const empty = document.getElementById('empty-list');
+      const todayCount = tasks.filter(t => t.today).length;
+      const activeCount = tasks.filter(t => !t.done).length;
+      const pinnedCount = tasks.filter(t => t.pinned && !t.done).length;
+
+      const listBadge = document.getElementById('badge-list');
+      const pinnedBadge = document.getElementById('badge-pinned');
+      const pinboardBadge = document.getElementById('badge-pinboard');
+      const summary = document.getElementById('list-summary');
+
+      if (listBadge) listBadge.textContent = String(activeCount);
+      if (pinnedBadge) pinnedBadge.textContent = String(pinnedCount);
+      if (pinboardBadge) pinboardBadge.textContent = String(pinboard.length);
+      if (summary) summary.textContent = `${todayCount} TODAY · ${activeCount} ACTIVE · ${pinnedCount} PINNED`;
+
+      if (!list || !empty) return;
+      if (tasks.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        updatePrintMeta();
+        return;
+      }
+      empty.classList.add('hidden');
+
+      list.innerHTML = tasks.map(t => {
+        const subs = Array.isArray(t.subtasks) ? t.subtasks : [];
+        const subsDone = subs.filter(s => s.done).length;
+        const isExpanded = expandedTaskIds.has(t.id);
+
+        const subPanelHTML = isExpanded ? `
+          <div class="pl-7 pr-1 pb-3 pt-1 space-y-1.5 border-l border-dashed border-[#B2AC98] ml-2 mb-1 bg-[#E3DEC9]/35">
+            ${subs.map(s => `
+              <div class="flex items-center justify-between gap-2 min-h-[26px]">
+                <div class="flex items-center gap-2 min-w-0 flex-1">
+                  <button
+                    type="button"
+                    onclick="toggleSubtaskDone('${t.id}', '${s.id}')"
+                    aria-label="Toggle step"
+                    class="w-3.5 h-3.5 flex-shrink-0 border border-[#555046] flex items-center justify-center cursor-pointer ${s.done ? 'bg-[#26231F] text-[#E9E4D3] border-[#26231F]' : 'bg-transparent'}"
+                  >
+                    ${s.done ? '<span class="text-[9px] leading-none">✓</span>' : ''}
+                  </button>
+                  <span class="font-mono-arch text-[11px] truncate ${s.done ? 'line-through text-[#8A8374]' : 'text-[#26231F]'}">
+                    ${escapeHtml(s.text)}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onclick="deleteSubtask('${t.id}', '${s.id}')"
+                  title="Remove step"
+                  class="w-5 h-5 flex items-center justify-center text-[#9B9585] hover:text-[#9A3229] font-mono-arch text-[13px] cursor-pointer"
+                >
+                  ×
+                </button>
+              </div>
+            `).join('')}
+            <form onsubmit="addSubtask(event, '${t.id}')" class="flex gap-1.5 pt-1">
+              <input
+                id="subtask-input-${t.id}"
+                type="text"
+                placeholder="Add tiny step..."
+                autocomplete="off"
+                class="h-7 flex-1 px-2 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[11px] text-[#26231F] placeholder-[#8A8374] focus:outline-none focus:border-[#26231F]"
+              />
+              <button
+                type="submit"
+                class="h-7 px-2.5 bg-[#26231F] text-[#E9E4D3] font-mono-arch text-[11px] cursor-pointer hover:bg-[#3F3A33]"
+                title="Add step"
+              >
+                +
+              </button>
+            </form>
+          </div>
+        ` : '';
+
+        return `
+        <li class="flex flex-col">
+          <div class="h-[40px] flex items-center justify-between gap-2">
+            <div class="flex items-center gap-3 min-w-0 flex-1">
+              <button
+                type="button"
+                onclick="toggleDone('${t.id}')"
+                aria-label="Toggle done"
+                class="w-4 h-4 flex-shrink-0 border border-[#26231F] flex items-center justify-center cursor-pointer ${t.done ? 'bg-[#26231F] text-[#E9E4D3]' : 'bg-transparent'}"
+              >
+                ${t.done ? '<span class="text-[10px] leading-none">✓</span>' : ''}
+              </button>
+              <span class="font-mono-arch text-[12px] truncate ${t.done ? 'line-through text-[#8A8374]' : 'text-[#26231F]'}">
+                ${escapeHtml(t.text)}
+              </span>
+            </div>
+            <div class="flex items-center gap-1.5 flex-shrink-0">
+              <button
+                type="button"
+                onclick="toggleSubtasksExpand('${t.id}')"
+                title="Break down into micro-steps"
+                class="px-1.5 py-0.5 font-mono-arch text-[9px] uppercase tracking-wider cursor-pointer transition-colors ${isExpanded || subs.length ? 'text-[#26231F] underline underline-offset-2' : 'text-[#8A8374] hover:text-[#26231F]'}"
+              >
+                ${subs.length ? `${subsDone}/${subs.length}` : '+ STEP'}
+              </button>
+              <button
+                type="button"
+                onclick="toggleToday('${t.id}')"
+                title="${t.today ? 'Remove from Today slip' : 'Add to Today slip'}"
+                class="px-1.5 py-0.5 border font-mono-arch text-[9px] uppercase tracking-wider cursor-pointer transition-colors ${t.today ? 'bg-[#26231F] text-[#E9E4D3] border-[#26231F]' : 'border-[#C4BEAB] text-[#8A8374] hover:border-[#26231F] hover:text-[#26231F]'}"
+              >
+                TODAY
+              </button>
+              <button
+                type="button"
+                onclick="cycleTag('${t.id}')"
+                title="Click to cycle tag"
+                class="px-2 py-0.5 border border-[#B2AC98] font-mono-arch text-[9px] uppercase tracking-wider text-[#555046] hover:border-[#26231F] hover:text-[#26231F] cursor-pointer"
+              >
+                ${escapeHtml(t.tag)}
+              </button>
+              <button
+                type="button"
+                onclick="togglePin('${t.id}')"
+                title="${t.pinned ? 'Unpin' : 'Pin for receipt'}"
+                class="w-6 h-6 flex items-center justify-center cursor-pointer ${t.pinned ? 'text-[#9A3229]' : 'text-[#9B9585] hover:text-[#26231F]'}"
+              >
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${t.pinned ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2">
+                  <path d="M12 17v5M9 3h6l-1 7 3 3v2H7v-2l3-3-1-7z"/>
+                </svg>
+              </button>
+              <button
+                type="button"
+                onclick="deleteTask('${t.id}')"
+                title="Delete task"
+                class="w-6 h-6 flex items-center justify-center text-[#9B9585] hover:text-[#9A3229] font-mono-arch text-[15px] cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+          ${subPanelHTML}
+        </li>
+        `;
+      }).join('');
+
+      updatePrintMeta();
+    }
+
+    /**
+     * Synchronize a task's completion status across the master list,
+     * the live receipt in 02 · PRINT SLIP, and EVERY torn-off slip in 03 · PINBOARD.
+     */
+    function syncTaskDoneAcrossAllSlips(taskId, taskText, isDone) {
+      const stampDate = formatStampDate(new Date());
+      let newlyClearedIds = [];
+      let liveJustCleared = false;
+
+      function updateSlip(slip) {
+        if (!slip || !Array.isArray(slip.items)) return false;
+        let touched = false;
+        slip.items.forEach(item => {
+          const matches = (taskId && item.taskId === taskId) || (!item.taskId && item.text === taskText);
+          if (matches && item.done !== isDone) {
+            item.done = isDone;
+            touched = true;
+          }
+        });
+        if (!touched) return false;
+
+        const wasCleared = Boolean(slip.clearedAt);
+        const allDone = slip.items.length > 0 && slip.items.every(i => i.done);
+        if (allDone && !wasCleared) {
+          slip.clearedAt = stampDate;
+          return 'justCleared';
+        } else if (!allDone && wasCleared) {
+          slip.clearedAt = null;
+        }
+        return true;
+      }
+
+      if (currentReceiptData) {
+        const res = updateSlip(currentReceiptData);
+        if (res === 'justCleared') liveJustCleared = true;
+      }
+
+      pinboard.forEach(slip => {
+        const res = updateSlip(slip);
+        if (res === 'justCleared') newlyClearedIds.push(slip.id);
+      });
+
+      saveAll();
+      renderTasks();
+
+      if (currentReceiptData) {
+        const html = buildReceiptHTML(currentReceiptData, 'live', currentReceiptData.id, liveJustCleared);
+        const wrapEl = document.getElementById('live-receipt-wrap');
+        if (wrapEl) {
+          const inner = wrapEl.querySelector('.thermal-receipt');
+          if (inner) inner.innerHTML = html;
+        }
+        const printTarget = document.getElementById('print-only-slip');
+        if (printTarget) printTarget.innerHTML = html;
+      }
+
+      const pinboardView = document.getElementById('view-pinboard');
+      if (pinboardView && !pinboardView.classList.contains('hidden')) {
+        renderPinboard(newlyClearedIds);
+      }
+
+      if (liveJustCleared || newlyClearedIds.length > 0) {
+        showToast('RECEIPT CLEARED!');
+      }
+    }
+
+    function syncSubtaskDoneAcrossAllSlips(taskId, subtaskId, subtaskText, isDone) {
+      function updateSlip(slip) {
+        if (!slip || !Array.isArray(slip.items)) return false;
+        let touched = false;
+        slip.items.forEach(item => {
+          if (item.taskId === taskId && Array.isArray(item.subtasks)) {
+            item.subtasks.forEach(s => {
+              if ((subtaskId && s.id === subtaskId) || s.text === subtaskText) {
+                if (s.done !== isDone) {
+                  s.done = isDone;
+                  touched = true;
+                }
+              }
+            });
+          }
+        });
+        return touched;
+      }
+
+      if (currentReceiptData) updateSlip(currentReceiptData);
+      pinboard.forEach(slip => updateSlip(slip));
+
+      saveAll();
+      renderTasks();
+
+      if (currentReceiptData) {
+        const html = buildReceiptHTML(currentReceiptData, 'live', currentReceiptData.id, false);
+        const wrapEl = document.getElementById('live-receipt-wrap');
+        if (wrapEl) {
+          const inner = wrapEl.querySelector('.thermal-receipt');
+          if (inner) inner.innerHTML = html;
+        }
+        const printTarget = document.getElementById('print-only-slip');
+        if (printTarget) printTarget.innerHTML = html;
+      }
+
+      const pinboardView = document.getElementById('view-pinboard');
+      if (pinboardView && !pinboardView.classList.contains('hidden')) {
+        renderPinboard();
+      }
+    }
+
+    function toggleToday(id) {
+      const t = tasks.find(x => x.id === id);
+      if (t) t.today = !t.today;
+      saveAll();
+      renderTasks();
+    }
+
+    function toggleDone(id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t) return;
+      t.done = !t.done;
+      syncTaskDoneAcrossAllSlips(t.id, t.text, t.done);
+    }
+
+    function togglePin(id) {
+      const t = tasks.find(x => x.id === id);
+      if (t) t.pinned = !t.pinned;
+      saveAll();
+      renderTasks();
+    }
+
+    function cycleTag(id) {
+      const t = tasks.find(x => x.id === id);
+      if (!t || tags.length === 0) return;
+      const idx = tags.indexOf(t.tag);
+      t.tag = tags[(idx + 1) % tags.length];
+      saveAll();
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(x => x.id !== id);
+      expandedTaskIds.delete(id);
+      saveAll();
+      renderTasks();
+    }
+
+    function toggleSubtasksExpand(id) {
+      if (expandedTaskIds.has(id)) {
+        expandedTaskIds.delete(id);
+      } else {
+        expandedTaskIds.add(id);
+      }
+      renderTasks();
+      if (expandedTaskIds.has(id)) {
+        const input = document.getElementById(`subtask-input-${id}`);
+        if (input) input.focus();
+      }
+    }
+
+    function addSubtask(e, taskId) {
+      e.preventDefault();
+      const input = document.getElementById(`subtask-input-${taskId}`);
+      if (!input) return;
+      const text = input.value.trim();
+      if (!text) return;
+      const t = tasks.find(x => x.id === taskId);
+      if (!t) return;
+      if (!Array.isArray(t.subtasks)) t.subtasks = [];
+      t.subtasks.push({ id: makeId(), text, done: false });
+      saveAll();
+      renderTasks();
+      const nextInput = document.getElementById(`subtask-input-${taskId}`);
+      if (nextInput) nextInput.focus();
+    }
+
+    function toggleSubtaskDone(taskId, subtaskId) {
+      const t = tasks.find(x => x.id === taskId);
+      if (!t || !Array.isArray(t.subtasks)) return;
+      const sub = t.subtasks.find(s => s.id === subtaskId);
+      if (!sub) return;
+      sub.done = !sub.done;
+      syncSubtaskDoneAcrossAllSlips(taskId, subtaskId, sub.text, sub.done);
+    }
+
+    function deleteSubtask(taskId, subtaskId) {
+      const t = tasks.find(x => x.id === taskId);
+      if (!t || !Array.isArray(t.subtasks)) return;
+      t.subtasks = t.subtasks.filter(s => s.id !== subtaskId);
+      saveAll();
+      renderTasks();
+    }
+
+    // Interactive check-off directly on live receipt or any pinned slip
+    function toggleReceiptItem(slipSource, slipId, itemIndex) {
+      const targetSlip = slipSource === 'live'
+        ? currentReceiptData
+        : pinboard.find(s => s.id === slipId);
+      if (!targetSlip || !targetSlip.items[itemIndex]) return;
+
+      const item = targetSlip.items[itemIndex];
+      const nextDone = !item.done;
+
+      const mainTask = tasks.find(t => (item.taskId && t.id === item.taskId) || t.text === item.text);
+      if (mainTask) {
+        mainTask.done = nextDone;
+      }
+
+      syncTaskDoneAcrossAllSlips(item.taskId || (mainTask && mainTask.id) || null, item.text, nextDone);
+    }
+
+    function toggleReceiptSubtask(slipSource, slipId, itemIndex, subIndex) {
+      const targetSlip = slipSource === 'live'
+        ? currentReceiptData
+        : pinboard.find(s => s.id === slipId);
+      if (!targetSlip || !targetSlip.items[itemIndex]) return;
+      const item = targetSlip.items[itemIndex];
+      if (!Array.isArray(item.subtasks) || !item.subtasks[subIndex]) return;
+      const sub = item.subtasks[subIndex];
+      const nextDone = !sub.done;
+
+      const mainTask = tasks.find(t => (item.taskId && t.id === item.taskId) || t.text === item.text);
+      if (mainTask && Array.isArray(mainTask.subtasks)) {
+        const ms = mainTask.subtasks.find(s => (sub.id && s.id === sub.id) || s.text === sub.text);
+        if (ms) ms.done = nextDone;
+      }
+
+      syncSubtaskDoneAcrossAllSlips(item.taskId || (mainTask && mainTask.id) || null, sub.id, sub.text, nextDone);
+    }
+
+    function getScopedItems(scope = currentScope) {
+      if (scope === 'today') return tasks.filter(t => t.today);
+      if (scope === 'pinned') return tasks.filter(t => t.pinned && !t.done);
+      if (scope === 'active') return tasks.filter(t => !t.done);
+      if (scope === 'tag') return tasks.filter(t => t.tag === currentPrintTag);
+      return [...tasks];
+    }
+
+    function scopeLabel(scope) {
+      if (scope === 'today') return "TODAY'S SLIP";
+      if (scope === 'pinned') return 'PINNED QUEUE';
+      if (scope === 'active') return 'ACTIVE LIST';
+      if (scope === 'tag') return `TAG: ${currentPrintTag || 'NONE'}`;
+      return 'FULL DOCKET';
+    }
+
+    function updatePrintMeta() {
+      const items = getScopedItems();
+      const tagWrapper = document.getElementById('print-tag-wrapper');
+      if (tagWrapper) tagWrapper.classList.toggle('hidden', currentScope !== 'tag');
+
+      const metaScope = document.getElementById('meta-scope');
+      const metaCount = document.getElementById('meta-count');
+      const printBtn = document.getElementById('btn-print-slip');
+      const soundStatus = document.getElementById('printer-sound-status');
+
+      if (metaScope) metaScope.textContent = scopeLabel(currentScope);
+      if (metaCount) metaCount.textContent = String(items.length);
+      if (printBtn) {
+        printBtn.textContent = currentScope === 'tag'
+          ? `PRINT ${currentPrintTag || 'TAG'}`
+          : `PRINT ${currentScope.toUpperCase()}`;
+      }
+      if (soundStatus) {
+        soundStatus.textContent = `AUDIO: ${settings.sound ? 'ON' : 'OFF'}`;
+      }
+
+      document.querySelectorAll('.scope-btn').forEach(btn => {
+        const active = btn.dataset.scope === currentScope;
+        btn.style.backgroundColor = active ? '#E9E4D3' : 'transparent';
+        btn.style.color = active ? '#26231F' : '#F5F0E6';
+        btn.style.fontWeight = active ? '600' : '400';
+      });
+    }
+
+    function isTodaySlip(slip) {
+      return Boolean(slip && (slip.isToday || slip.scope === 'today' || slip.scopeLabel === "TODAY'S SLIP"));
+    }
+
+    function buildReceiptHTML(slip, source = 'live', slipId = '', animateStamp = false) {
+      const pinnedTotal = slip.items.filter(i => i.pinned).length;
+      const doneTotal = slip.items.filter(i => i.done).length;
+      const barcodeNum = slip.barcodeNumber || `094${slip.code}8120`;
+      const todayMode = isTodaySlip(slip);
+
+      const stampHTML = slip.clearedAt
+        ? `
+          <div class="cleared-stamp ${animateStamp ? 'animate-stamp' : ''}" aria-label="Cleared stamp">
+            <div class="cleared-stamp-inner">
+              <div class="cleared-stamp-title">
+                <svg class="cleared-stamp-star" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 7.1-1.01L12 2z"/>
+                </svg>
+                <span>CLEARED</span>
+                <svg class="cleared-stamp-star" viewBox="0 0 24 24" aria-hidden="true">
+                  <path d="M12 2l2.9 6.26L22 9.27l-5 4.87L18.18 21 12 17.77 5.82 21 7 14.14l-5-4.87 7.1-1.01L12 2z"/>
+                </svg>
+              </div>
+              <div class="cleared-stamp-date">CLEARED · ${escapeHtml(slip.clearedAt)}</div>
+            </div>
+          </div>
+        `
+        : '';
+
+      const todayBannerHTML = todayMode
+        ? `<div class="today-corner-accent" aria-hidden="true"></div><div class="today-banner">★ TODAY'S DOCKET ★</div>`
+        : '';
+
+      const rows = slip.items.length
+        ? slip.items.map((item, idx) => {
+            const subRows = Array.isArray(item.subtasks) && item.subtasks.length
+              ? item.subtasks.map((s, sIdx) => `
+                  <div
+                    class="receipt-subrow"
+                    data-receipt-check="true"
+                    onclick="event.stopPropagation(); toggleReceiptSubtask('${source}', '${slipId}', ${idx}, ${sIdx})"
+                    title="Click to check off step"
+                  >
+                    <span class="flex-shrink-0">${s.done ? '[X]' : '[ ]'}</span>
+                    <span class="truncate ${s.done ? 'line-through opacity-55' : ''}">${escapeHtml(s.text)}</span>
+                  </div>
+                `).join('')
+              : '';
+            return `
+            <div
+              class="receipt-row"
+              data-receipt-check="true"
+              onclick="toggleReceiptItem('${source}', '${slipId}', ${idx})"
+              title="Click to check off task"
+            >
+              <span class="flex-shrink-0 font-semibold">${item.done ? '[X]' : '[ ]'}</span>
+              <span class="truncate max-w-[138px] ${item.done ? 'line-through opacity-55' : ''}">
+                ${escapeHtml(item.text)}
+              </span>
+              <span class="dot-leader"></span>
+              <span class="text-[9px] uppercase tracking-wider opacity-75 flex-shrink-0">${escapeHtml(item.tag)}</span>
+            </div>
+            ${subRows}
+          `;
+          }).join('')
+        : `<div class="py-4 text-center text-[10.5px] opacity-60 tracking-wider">*** NO TASKS IN SCOPE ***</div>`;
+
+      return `
+        ${todayBannerHTML}
+        <!-- Header (NO location line) -->
+        <div class="text-center pb-2.5 mb-2.5 border-b border-dashed ${todayMode ? 'border-[#9A3229]/45' : 'border-[#1C1B18]/45'}">
+          <div class="text-[15px] font-semibold tracking-[0.22em]">DESK DOCKET</div>
+          <div class="text-[9px] tracking-[0.1em] opacity-65 mt-1">
+            RCPT #${escapeHtml(slip.code)} · ${escapeHtml(slip.dateStr)}
+          </div>
+          <div class="inline-block border px-2 py-0.5 text-[9px] font-semibold tracking-[0.14em] mt-2 ${todayMode ? 'border-[#9A3229] text-[#9A3229]' : 'border-[#1C1B18]/45'}">
+            ${escapeHtml(slip.scopeLabel)}
+          </div>
+        </div>
+
+        <!-- Column Headers -->
+        <div class="flex justify-between text-[9px] tracking-[0.14em] opacity-60 pb-1 mb-1 border-b border-[#1C1B18]/20">
+          <span>STS  TASK</span>
+          <span>TAG</span>
+        </div>
+
+        <!-- Interactive Checkable Itemized Rows -->
+        <div class="pb-2.5 mb-2.5 border-b border-dashed ${todayMode ? 'border-[#9A3229]/45' : 'border-[#1C1B18]/45'}">
+          ${rows}
+        </div>
+
+        <!-- Summary Block -->
+        <div class="space-y-0.5 text-[10px] pb-2.5 mb-3 border-b border-dashed ${todayMode ? 'border-[#9A3229]/45' : 'border-[#1C1B18]/45'}">
+          <div class="flex justify-between">
+            <span class="opacity-75">SUBTOTAL PINNED</span>
+            <span>${pinnedTotal}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="opacity-75">COMPLETED</span>
+            <span>${doneTotal}</span>
+          </div>
+          <div class="flex justify-between text-[11px] font-semibold pt-1 mt-1 border-t border-[#1C1B18]/25">
+            <span>TOTAL ITEMS</span>
+            <span>${slip.items.length}</span>
+          </div>
+        </div>
+
+        <!-- Crisp Variable-Width SVG Barcode -->
+        <div class="px-1 mb-1.5">
+          ${generateBarcodeSVG(barcodeNum)}
+          <div class="text-center text-[9px] tracking-[0.26em] opacity-75 mt-1">
+            ${escapeHtml(barcodeNum)}
+          </div>
+        </div>
+
+        <div class="text-center text-[9px] tracking-[0.09em] opacity-70 uppercase mt-2">
+          ${escapeHtml(slip.footerNote)}
+        </div>
+        ${stampHTML}
+      `;
+    }
+
+    // Mechanical stepper-motor receipt feed
+    function printReceipt() {
+      if (feedTimer) {
+        clearTimeout(feedTimer);
+        feedTimer = null;
+      }
+
+      const items = getScopedItems();
+      const now = new Date();
+      const code = String(Math.floor(1000 + Math.random() * 9000));
+      const allAlreadyDone = items.length > 0 && items.every(i => i.done);
+
+      currentReceiptData = {
+        id: makeId(),
+        code,
+        barcodeNumber: `094${code}${String(now.getSeconds()).padStart(2, '0')}20`,
+        scope: currentScope,
+        isToday: currentScope === 'today',
+        dateStr: `${formatShortDate(now)} ${now.toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit' })}`,
+        scopeLabel: scopeLabel(currentScope),
+        items: items.map(i => ({
+          taskId: i.id,
+          text: i.text,
+          tag: i.tag,
+          done: i.done,
+          pinned: i.pinned,
+          subtasks: Array.isArray(i.subtasks) ? i.subtasks.map(s => ({ id: s.id, text: s.text, done: s.done })) : []
+        })),
+        footerNote: settings.footerNote || DEFAULT_SETTINGS.footerNote,
+        clearedAt: allAlreadyDone ? formatStampDate(now) : null
+      };
+
+      const html = buildReceiptHTML(currentReceiptData, 'live', currentReceiptData.id);
+      const placeholder = document.getElementById('receipt-placeholder');
+      const container = document.getElementById('active-receipt');
+      const clipStage = document.getElementById('receipt-clip-stage');
+      const perfBar = document.getElementById('tear-perforation-bar');
+      const progressFill = document.getElementById('tear-progress-fill');
+      const hintText = document.getElementById('tear-hint-text');
+      const printTarget = document.getElementById('print-only-slip');
+      const statusText = document.getElementById('printer-status-text');
+      const led = document.getElementById('printer-led');
+
+      if (placeholder) placeholder.classList.add('hidden');
+      if (perfBar) perfBar.classList.add('hidden', 'ready-to-tear');
+      if (progressFill) progressFill.style.width = '0%';
+      if (hintText) hintText.textContent = '← PULL LEFT OR RIGHT TO TEAR →';
+      if (printTarget) printTarget.innerHTML = html;
+
+      if (clipStage) clipStage.classList.remove('overflow-free');
+      if (container) {
+        container.classList.remove('hidden');
+        container.innerHTML = `
+          <div id="live-receipt-wrap" class="receipt-shadow-wrap receipt-draggable">
+            <div class="thermal-receipt ${currentReceiptData.isToday ? 'is-today' : ''}">${html}</div>
+          </div>
+        `;
+      }
+
+      const wrapEl = document.getElementById('live-receipt-wrap');
+      if (!wrapEl) return;
+
+      const totalHeight = wrapEl.offsetHeight || 360;
+      const stepPx = 18;
+      let currentOffset = totalHeight;
+      isFeeding = true;
+      wrapEl.style.transform = `translateY(-${currentOffset}px)`;
+
+      if (statusText) statusText.textContent = 'PRINTING...';
+      if (led) led.style.backgroundColor = '#F2C94C';
+
+      function stepFeed() {
+        if (!currentReceiptData) {
+          isFeeding = false;
+          return;
+        }
+        currentOffset = Math.max(0, currentOffset - stepPx);
+        wrapEl.style.transform = `translateY(-${currentOffset}px)`;
+        playThermalStepPulse(0.048);
+
+        if (currentOffset > 0) {
+          const pauseMs = Math.random() > 0.72 ? 82 : 52;
+          feedTimer = setTimeout(stepFeed, pauseMs);
+        } else {
+          feedTimer = null;
+          isFeeding = false;
+          wrapEl.style.transform = 'translate(0px, 0px) rotate(0deg)';
+          if (clipStage) clipStage.classList.add('overflow-free');
+          if (perfBar) perfBar.classList.remove('hidden');
+          if (statusText) statusText.textContent = 'READY';
+          if (led) led.style.backgroundColor = '#D9E86B';
+          attachTearDragHandlers(wrapEl);
+        }
+      }
+
+      stepFeed();
+    }
+
+    // Horizontal (left or right) drag-to-tear-off physics (silent tear-off)
+    function attachTearDragHandlers(wrapEl) {
+      if (!wrapEl) return;
+      const TEAR_THRESHOLD = 90;
+      const perfBar = document.getElementById('tear-perforation-bar');
+      const progressFill = document.getElementById('tear-progress-fill');
+      const hintText = document.getElementById('tear-hint-text');
+
+      let dragging = false;
+      let moved = false;
+      let startX = 0;
+      let startY = 0;
+      let dx = 0;
+      let dy = 0;
+
+      function resetHint() {
+        if (progressFill) progressFill.style.width = '0%';
+        if (perfBar) perfBar.classList.remove('ready-to-tear');
+        if (hintText) hintText.textContent = '← PULL LEFT OR RIGHT TO TEAR →';
+      }
+
+      function onMove(e) {
+        if (!dragging) return;
+        dx = e.clientX - startX;
+        dy = (e.clientY - startY) * 0.16;
+        if (Math.abs(dx) > 4) moved = true;
+        const absX = Math.abs(dx);
+        const angle = dx * 0.08;
+        const progress = Math.min(1, absX / TEAR_THRESHOLD);
+
+        wrapEl.style.transform = `translate(${dx}px, ${dy}px) rotate(${angle}deg)`;
+        if (progressFill) progressFill.style.width = `${progress * 100}%`;
+
+        if (absX >= TEAR_THRESHOLD) {
+          if (perfBar) perfBar.classList.add('ready-to-tear');
+          if (hintText) hintText.textContent = 'RELEASE TO TEAR → PINBOARD';
+        } else {
+          if (perfBar) perfBar.classList.remove('ready-to-tear');
+          if (hintText) hintText.textContent = '← PULL LEFT OR RIGHT TO TEAR →';
+        }
+      }
+
+      function cleanupDrag() {
+        dragging = false;
+        window.removeEventListener('pointermove', onMove);
+        window.removeEventListener('pointerup', endDrag);
+        window.removeEventListener('pointercancel', endDrag);
+        wrapEl.classList.remove('is-dragging');
+      }
+
+      function endDrag() {
+        if (!dragging) return;
+        cleanupDrag();
+
+        if (moved && Math.abs(dx) >= TEAR_THRESHOLD) {
+          const dir = dx >= 0 ? 1 : -1;
+          playPaperRipSound();
+          wrapEl.classList.remove('is-returning');
+          wrapEl.classList.add('is-torn');
+          wrapEl.style.transform = `translate(${dir * 260}px, ${dy + 28}px) rotate(${dir * 16}deg)`;
+          setTimeout(() => commitTearOffToPinboard('MOVED TO PINBOARD'), 340);
+        } else {
+          wrapEl.classList.add('is-returning');
+          wrapEl.style.transform = 'translateX(0) rotate(0deg)';
+          resetHint();
+        }
+      }
+
+      wrapEl.addEventListener('dragstart', e => e.preventDefault());
+
+      wrapEl.addEventListener('pointerdown', e => {
+        if (!currentReceiptData || isFeeding) return;
+        if (e.button !== undefined && e.button !== 0) return;
+        if (e.target.closest('input, button, a, label, textarea, [data-receipt-check]')) return;
+
+        cleanupDrag();
+        dragging = true;
+        moved = false;
+        startX = e.clientX;
+        startY = e.clientY;
+        dx = 0;
+        dy = 0;
+        wrapEl.classList.remove('is-returning', 'is-torn');
+        wrapEl.classList.add('is-dragging');
+        window.addEventListener('pointermove', onMove);
+        window.addEventListener('pointerup', endDrag);
+        window.addEventListener('pointercancel', endDrag);
+      });
+    }
+
+    function commitTearOffToPinboard(toastMsg = 'MOVED TO PINBOARD') {
+      if (!currentReceiptData) return;
+      const offset = (pinboard.length % 5) * 34;
+      pinboard.push({
+        ...currentReceiptData,
+        x: 24 + offset,
+        y: 24 + offset,
+        z: ++highestZ
+      });
+      currentReceiptData = null;
+
+      const container = document.getElementById('active-receipt');
+      const perfBar = document.getElementById('tear-perforation-bar');
+      const placeholder = document.getElementById('receipt-placeholder');
+
+      if (container) container.classList.add('hidden');
+      if (perfBar) perfBar.classList.add('hidden');
+      if (placeholder) placeholder.classList.remove('hidden');
+
+      saveAll();
+      renderTasks();
+      showToast(toastMsg);
+    }
+
+    function formatSlipAsText(slip) {
+      const titleLine = isTodaySlip(slip) ? "DESK DOCKET · ★ TODAY'S DOCKET ★" : 'DESK DOCKET';
+      const header = `${titleLine}\n${slip.scopeLabel} · RCPT #${slip.code}\n${slip.dateStr}\n--------------------------------\n`;
+      const body = slip.items.map(i => {
+        const mainLine = `${i.done ? '[X]' : '[ ]'} ${i.text} [${i.tag}]`;
+        const subLines = Array.isArray(i.subtasks) && i.subtasks.length
+          ? '\n' + i.subtasks.map(s => `  - ${s.done ? '[X]' : '[ ]'} ${s.text}`).join('\n')
+          : '';
+        return mainLine + subLines;
+      }).join('\n') || '(No items)';
+      return `${header}${body}\n--------------------------------\nTOTAL ITEMS: ${slip.items.length}\n${slip.footerNote}`;
+    }
+
+    function copyCurrentReceipt() {
+      if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
+      copyTextToClipboard(formatSlipAsText(currentReceiptData));
+    }
+
+    function tearOffToPinboard() {
+      if (!currentReceiptData) return showToast('PRINT A SLIP FIRST');
+      if (feedTimer) {
+        clearTimeout(feedTimer);
+        feedTimer = null;
+        isFeeding = false;
+      }
+      playPaperRipSound();
+      const wrapEl = document.getElementById('live-receipt-wrap');
+      if (wrapEl) {
+        wrapEl.classList.remove('is-returning', 'is-dragging');
+        wrapEl.classList.add('is-torn');
+        wrapEl.style.transform = 'translate(240px, 24px) rotate(14deg)';
+        setTimeout(() => commitTearOffToPinboard('MOVED TO PINBOARD'), 340);
+      } else {
+        commitTearOffToPinboard('MOVED TO PINBOARD');
+      }
+    }
+
+    // Pinboard rendering & ghost-free dragging with (x, y, z) persistence
+    function renderPinboard(animateSlipIds = []) {
+      const surface = document.getElementById('pinboard-surface');
+      const empty = document.getElementById('pinboard-empty');
+      if (!surface || !empty) return;
+
+      const animateSet = new Set(Array.isArray(animateSlipIds) ? animateSlipIds : [animateSlipIds].filter(Boolean));
+      surface.querySelectorAll('.pinned-ticket').forEach(el => el.remove());
+
+      if (pinboard.length === 0) {
+        empty.classList.remove('hidden');
+        renderArchive();
+        return;
+      }
+      empty.classList.add('hidden');
+
+      pinboard.forEach(slip => {
+        const todayMode = isTodaySlip(slip);
+        const wrapper = document.createElement('div');
+        wrapper.className = `pinned-ticket ${todayMode ? 'is-today-ticket' : ''}`;
+        wrapper.style.left = `${slip.x}px`;
+        wrapper.style.top = `${slip.y}px`;
+        wrapper.style.zIndex = String(slip.z || 1);
+        wrapper.innerHTML = `
+          <div class="thermal-receipt ${todayMode ? 'is-today' : ''}">
+            <div class="flex items-center justify-between text-[9px] font-mono-arch uppercase border-b border-[#1C1B18]/20 pb-1.5 mb-2">
+              <span class="opacity-60 tracking-wider">⠿ DRAG</span>
+              <div class="flex items-center gap-1">
+                <button
+                  type="button"
+                  title="Archive slip to Completed Roll"
+                  class="px-1.5 h-7 text-[9px] tracking-wider underline underline-offset-2 cursor-pointer transition-colors ${slip.clearedAt ? 'text-[#9A3229] font-semibold hover:text-[#7B251E]' : 'text-[#1C1B18]/75 hover:text-[#1C1B18]'}"
+                  onclick="archivePinned('${slip.id}')"
+                >
+                  ARCHIVE
+                </button>
+                <button
+                  type="button"
+                  class="px-1.5 h-7 text-[9px] tracking-wider underline underline-offset-2 text-[#1C1B18]/80 hover:text-[#1C1B18] cursor-pointer transition-colors"
+                  onclick="copyPinned('${slip.id}')"
+                >
+                  COPY
+                </button>
+                <button
+                  type="button"
+                  title="Remove receipt"
+                  aria-label="Remove receipt"
+                  class="w-7 h-7 flex items-center justify-center text-[#9A3229] hover:text-[#7B251E] hover:bg-[#9A3229]/10 cursor-pointer text-[18px] leading-none font-semibold transition-colors"
+                  onclick="tossPinned('${slip.id}')"
+                >
+                  ×
+                </button>
+              </div>
+            </div>
+            ${buildReceiptHTML(slip, 'pinboard', slip.id, animateSet.has(slip.id))}
+          </div>
+        `;
+
+        // Keep the ticket fully inside the board on all four sides
+        const clampPinX = v => Math.max(0, Math.min(v, Math.max(0, surface.clientWidth - wrapper.offsetWidth)));
+        const clampPinY = v => Math.max(0, Math.min(v, Math.max(0, surface.clientHeight - wrapper.offsetHeight)));
+
+        let dragging = false, startX = 0, startY = 0, origX = 0, origY = 0;
+        wrapper.addEventListener('pointerdown', e => {
+          if (e.target.closest('button') || e.target.closest('[data-receipt-check]')) return;
+          dragging = true;
+          slip.z = ++highestZ;
+          wrapper.style.zIndex = String(slip.z);
+          startX = e.clientX;
+          startY = e.clientY;
+          origX = slip.x;
+          origY = slip.y;
+          try { wrapper.setPointerCapture(e.pointerId); } catch (err) {}
+        });
+        wrapper.addEventListener('pointermove', e => {
+          if (!dragging) return;
+          const nextX = clampPinX(origX + (e.clientX - startX));
+          const nextY = clampPinY(origY + (e.clientY - startY));
+          slip.x = nextX;
+          slip.y = nextY;
+          wrapper.style.left = `${nextX}px`;
+          wrapper.style.top = `${nextY}px`;
+        });
+        wrapper.addEventListener('pointerup', () => {
+          if (!dragging) return;
+          dragging = false;
+          saveAll();
+        });
+        wrapper.addEventListener('pointercancel', () => {
+          if (!dragging) return;
+          dragging = false;
+          saveAll();
+        });
+
+        surface.appendChild(wrapper);
+
+        // Pull back any saved position that ended up off-board
+        const fx = clampPinX(slip.x), fy = clampPinY(slip.y);
+        if (surface.clientWidth > 0 && wrapper.offsetWidth > 0 && (fx !== slip.x || fy !== slip.y)) {
+          slip.x = fx; slip.y = fy;
+          wrapper.style.left = `${fx}px`;
+          wrapper.style.top = `${fy}px`;
+        }
+      });
+
+      // Grow the board to fit the tallest slip so long receipts are never clipped
+      surface.style.minHeight = '';
+      let tallest = 0;
+      surface.querySelectorAll('.pinned-ticket').forEach(el => { tallest = Math.max(tallest, el.offsetHeight); });
+      const baseMin = parseFloat(getComputedStyle(surface).minHeight) || 540;
+      if (tallest + 24 > baseMin) surface.style.minHeight = `${tallest + 24}px`;
+
+      renderArchive();
+    }
+
+    function archivePinned(id) {
+      const idx = pinboard.findIndex(s => s.id === id);
+      if (idx === -1) return;
+      const [slip] = pinboard.splice(idx, 1);
+      archivedSlips.unshift({
+        ...slip,
+        archivedAt: `${formatShortDate(new Date())} ${new Date().toLocaleTimeString('en-NZ', { hour: '2-digit', minute: '2-digit' })}`
+      });
+      saveAll();
+      renderTasks();
+      renderPinboard();
+      showToast('SLIP ARCHIVED');
+    }
+
+    function toggleArchivePanel() {
+      archiveExpanded = !archiveExpanded;
+      renderArchive();
+    }
+
+    function renderArchive() {
+      const label = document.getElementById('archive-toggle-label');
+      const caret = document.getElementById('archive-caret');
+      const panel = document.getElementById('archive-panel');
+      const list = document.getElementById('archive-list');
+      const empty = document.getElementById('archive-empty');
+      const clearBtn = document.getElementById('btn-clear-archive');
+
+      if (label) label.textContent = `ARCHIVED ROLL (${archivedSlips.length})`;
+      if (caret) caret.textContent = archiveExpanded ? '▾' : '▸';
+      if (panel) panel.classList.toggle('hidden', !archiveExpanded);
+      if (clearBtn) clearBtn.classList.toggle('hidden', !archiveExpanded || archivedSlips.length === 0);
+
+      if (!list || !empty) return;
+      if (archivedSlips.length === 0) {
+        list.innerHTML = '';
+        empty.classList.remove('hidden');
+        return;
+      }
+      empty.classList.add('hidden');
+
+      list.innerHTML = archivedSlips.map(slip => {
+        const doneCount = Array.isArray(slip.items) ? slip.items.filter(i => i.done).length : 0;
+        const totalCount = Array.isArray(slip.items) ? slip.items.length : 0;
+        return `
+          <div class="py-2.5 flex flex-wrap items-center justify-between gap-2 font-mono-arch text-[11px]">
+            <div class="min-w-0">
+              <div class="flex items-center gap-2">
+                <span class="font-semibold text-[#26231F] uppercase">${escapeHtml(slip.scopeLabel || 'DOCKET')}</span>
+                <span class="text-[10px] text-[#6C6659]">#${escapeHtml(slip.code || '')}</span>
+                ${slip.clearedAt ? '<span class="px-1.5 py-0.5 text-[9px] bg-[#9A3229] text-[#F5F0E6] tracking-wider">★ CLEARED</span>' : ''}
+              </div>
+              <div class="text-[9.5px] text-[#6C6659] uppercase tracking-wider mt-0.5">
+                PRINTED ${escapeHtml(slip.dateStr || '--')} · FILED ${escapeHtml(slip.archivedAt || '--')} · ${doneCount}/${totalCount} DONE
+              </div>
+            </div>
+            <div class="flex items-center gap-2 flex-shrink-0">
+              <button
+                type="button"
+                onclick="restoreArchived('${slip.id}')"
+                class="px-2.5 py-1 border border-[#8F8978] text-[9.5px] uppercase tracking-wider text-[#26231F] hover:bg-[#26231F] hover:text-[#E9E4D3] cursor-pointer"
+              >
+                RESTORE
+              </button>
+              <button
+                type="button"
+                onclick="deleteArchived('${slip.id}')"
+                title="Delete permanently"
+                class="w-6 h-6 flex items-center justify-center text-[#9A3229] hover:bg-[#9A3229]/10 text-[15px] cursor-pointer"
+              >
+                ×
+              </button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function restoreArchived(id) {
+      const idx = archivedSlips.findIndex(s => s.id === id);
+      if (idx === -1) return;
+      const [slip] = archivedSlips.splice(idx, 1);
+      delete slip.archivedAt;
+      const offset = (pinboard.length % 5) * 34;
+      slip.x = 24 + offset;
+      slip.y = 24 + offset;
+      slip.z = ++highestZ;
+      pinboard.push(slip);
+      saveAll();
+      renderTasks();
+      renderPinboard();
+      showToast('SLIP RESTORED');
+    }
+
+    function deleteArchived(id) {
+      archivedSlips = archivedSlips.filter(s => s.id !== id);
+      saveAll();
+      renderArchive();
+    }
+
+    function clearArchive() {
+      if (!archivedSlips.length) return;
+      archivedSlips = [];
+      saveAll();
+      renderArchive();
+      showToast('ARCHIVE CLEARED');
+    }
+
+    function copyPinned(id) {
+      const slip = pinboard.find(s => s.id === id);
+      if (!slip) return;
+      copyTextToClipboard(formatSlipAsText(slip));
+    }
+
+    function tossPinned(id) {
+      pinboard = pinboard.filter(s => s.id !== id);
+      saveAll();
+      renderTasks();
+      renderPinboard();
+    }
+
+    function clearPinboard() {
+      if (!pinboard.length) return;
+      pinboard = [];
+      saveAll();
+      renderTasks();
+      renderPinboard();
+      showToast('PINBOARD CLEARED');
+    }
+
+    // Settings
+    function renderSettings() {
+      const soundInput = document.getElementById('setting-sound');
+      const scopeSelect = document.getElementById('setting-default-scope');
+      const footerInput = document.getElementById('setting-footer');
+      const list = document.getElementById('settings-tags-list');
+
+      if (soundInput) soundInput.checked = !!settings.sound;
+      if (scopeSelect) scopeSelect.value = settings.defaultScope || 'today';
+      if (footerInput) footerInput.value = settings.footerNote || '';
+
+      if (!list) return;
+      list.innerHTML = tags.map((tag, idx) => `
+        <div class="flex gap-2">
+          <input
+            type="text"
+            value="${escapeHtml(tag)}"
+            onchange="renameTag(${idx}, this.value)"
+            class="h-9 flex-1 px-3 bg-[#F6F3E8] border border-[#B2AC98] font-mono-arch text-[11px] uppercase tracking-wider text-[#26231F] focus:outline-none focus:border-[#26231F]"
+          />
+          <button
+            type="button"
+            onclick="removeTag(${idx})"
+            class="h-9 px-3 border border-[#B2AC98] font-mono-arch text-[10px] uppercase text-[#555046] hover:border-[#9A3229] hover:text-[#9A3229] cursor-pointer"
+          >
+            REMOVE
+          </button>
+        </div>
+      `).join('');
+    }
+
+    function renameTag(idx, newName) {
+      const clean = newName.trim().toUpperCase();
+      if (!clean) return renderSettings();
+      const old = tags[idx];
+      tags[idx] = clean;
+      tasks.forEach(t => { if (t.tag === old) t.tag = clean; });
+      if (currentPrintTag === old) currentPrintTag = clean;
+      saveAll();
+      renderTagDropdown();
+      renderTasks();
+      renderSettings();
+      showToast('TAG RENAMED');
+    }
+
+    function removeTag(idx) {
+      if (tags.length <= 1) return showToast('KEEP AT LEAST 1 TAG');
+      const removed = tags.splice(idx, 1)[0];
+      tasks.forEach(t => { if (t.tag === removed) t.tag = tags[0]; });
+      if (currentPrintTag === removed) currentPrintTag = tags[0];
+      saveAll();
+      renderTagDropdown();
+      renderTasks();
+      renderSettings();
+    }
+
+    function resetDemoData() {
+      tags = [...DEFAULT_TAGS];
+      tasks = createDefaultTasks();
+      settings = { ...DEFAULT_SETTINGS };
+      pinboard = [];
+      archivedSlips = [];
+      expandedTaskIds.clear();
+      currentScope = settings.defaultScope;
+      currentPrintTag = tags[0] || '';
+      saveAll();
+      renderTagDropdown();
+      renderTasks();
+      renderPinboard();
+      renderSettings();
+      showToast('RESET COMPLETE');
+    }
+
+    function bindEvents() {
+      const addTaskForm = document.getElementById('add-task-form');
+      if (addTaskForm) {
+        addTaskForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const input = document.getElementById('task-input');
+          if (!input) return;
+          const text = input.value.trim();
+          if (!text) return;
+          const tagSelect = document.getElementById('task-tag');
+          const tag = (tagSelect && tagSelect.value) ? tagSelect.value : tags[0];
+          tasks.unshift({ id: makeId(), text, tag, pinned: false, today: false, done: false, subtasks: [] });
+          input.value = '';
+          saveAll();
+          renderTasks();
+        });
+      }
+
+      // Global quick-add shortcut: `/` (when not typing in a field) or `Cmd+K` / `Ctrl+K`
+      document.addEventListener('keydown', e => {
+        const tagName = (e.target && e.target.tagName) ? e.target.tagName.toLowerCase() : '';
+        const isTyping = tagName === 'input' || tagName === 'textarea' || tagName === 'select' || (e.target && e.target.isContentEditable);
+        const isCmdK = (e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k';
+        const isSlash = !isTyping && e.key === '/' && !e.metaKey && !e.ctrlKey && !e.altKey;
+
+        if (isCmdK || isSlash) {
+          e.preventDefault();
+          switchTab('list');
+          const input = document.getElementById('task-input');
+          if (input) {
+            input.focus();
+            input.select();
+          }
+        }
+      });
+
+      document.querySelectorAll('.scope-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          currentScope = btn.dataset.scope;
+          updatePrintMeta();
+        });
+      });
+
+      const printTagSelect = document.getElementById('print-tag-select');
+      if (printTagSelect) {
+        printTagSelect.addEventListener('change', e => {
+          currentPrintTag = e.target.value;
+          updatePrintMeta();
+        });
+      }
+
+      const addTagForm = document.getElementById('add-tag-form');
+      if (addTagForm) {
+        addTagForm.addEventListener('submit', e => {
+          e.preventDefault();
+          const input = document.getElementById('new-tag-input');
+          if (!input) return;
+          const val = input.value.trim().toUpperCase();
+          if (!val || tags.includes(val)) return;
+          tags.push(val);
+          input.value = '';
+          saveAll();
+          renderTagDropdown();
+          renderSettings();
+          showToast('TAG ADDED');
+        });
+      }
+
+      const soundToggle = document.getElementById('setting-sound');
+      if (soundToggle) {
+        soundToggle.addEventListener('change', e => {
+          settings.sound = e.target.checked;
+          saveAll();
+          updatePrintMeta();
+        });
+      }
+
+      const defaultScopeSelect = document.getElementById('setting-default-scope');
+      if (defaultScopeSelect) {
+        defaultScopeSelect.addEventListener('change', e => {
+          settings.defaultScope = e.target.value;
+          currentScope = e.target.value;
+          saveAll();
+          updatePrintMeta();
+        });
+      }
+
+      const footerInput = document.getElementById('setting-footer');
+      if (footerInput) {
+        footerInput.addEventListener('input', e => {
+          settings.footerNote = e.target.value;
+          saveAll();
+        });
+      }
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initDates();
+      renderTagDropdown();
+      renderTasks();
+      renderArchive();
+      updatePrintMeta();
+      bindEvents();
+    });
+  </script>
+</body>
+</html>
